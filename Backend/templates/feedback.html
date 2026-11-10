@@ -1,0 +1,189 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Feedback | MessMind</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="container-fluid py-4 px-4">
+
+    <!-- HEADER -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">Customer Feedback</h2>
+            <p class="text-muted mb-0">
+                Monitor customer satisfaction and ratings.
+            </p>
+        </div>
+
+        <a href="{{ url_for('home') }}" class="btn btn-outline-secondary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <!-- SUMMARY CARDS -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Total Feedback</p>
+                    <h3 class="fw-bold">{{ summary.total_feedback or 0 }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">Average Rating</p>
+                    <h3 class="fw-bold">
+                        {{ summary.average_rating or 0 }} / 5
+                        <span class="text-warning">★</span>
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">5-Star Reviews</p>
+                    <h3 class="fw-bold">{{ summary.five_star or 0 }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-2">4-Star Reviews</p>
+                    <h3 class="fw-bold">{{ summary.four_star or 0 }}</h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- RATING DISTRIBUTION -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body p-4">
+
+            <h5 class="fw-semibold mb-3">Rating Distribution</h5>
+
+            {% set ratings = [
+                ('5 Stars', summary.five_star, 'success'),
+                ('4 Stars', summary.four_star, 'primary'),
+                ('3 Stars', summary.three_star, 'info'),
+                ('2 Stars', summary.two_star, 'warning'),
+                ('1 Star', summary.one_star, 'danger')
+            ] %}
+
+            {% for label, count, color in ratings %}
+                {% set percentage = ((count or 0) / summary.total_feedback * 100) if summary.total_feedback else 0 %}
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>{{ label }}</span>
+                        <span class="text-muted">{{ count or 0 }}</span>
+                    </div>
+
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar bg-{{ color }}"
+                             role="progressbar"
+                             style="width: {{ percentage }}%">
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+
+        </div>
+    </div>
+
+    <!-- FEEDBACK TABLE -->
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+
+            <h5 class="fw-semibold mb-3">Recent Customer Reviews</h5>
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Customer</th>
+                            <th>Menu Item</th>
+                            <th>Meal Date</th>
+                            <th>Order ID</th>
+                            <th>Rating</th>
+                            <th>Comments</th>
+                            <th>Date Submitted</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in feedback_list %}
+                        <tr>
+                            <td>{{ item.feedback_id }}</td>
+
+                            <td class="fw-semibold">
+                                {{ item.customer_name }}
+                            </td>
+
+                            <td>{{ item.item_name or '-' }}</td>
+
+                            <td>{{ item.service_date or '-' }}</td>
+
+                            <td>{{ item.order_id or '-' }}</td>
+
+                            <td>
+                                <span class="text-warning fw-bold">
+                                    {{ '★' * (item.rating|int) }}
+                                </span>
+                                <small class="text-muted">
+                                    ({{ item.rating }}/5)
+                                </small>
+                            </td>
+
+                            <td>{{ item.comments or 'No comment' }}</td>
+
+                            <td>{{ item.feedback_date }}</td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="8"
+                                class="text-center text-muted py-4">
+                                No customer feedback available yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+</script>
+
+</body>
+</html>

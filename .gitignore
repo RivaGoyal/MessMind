@@ -1,0 +1,15 @@
+
+# Python virtual environment
+venv/
+__pycache__/
+*.pyc
+
+# Environment variables and passwords
+.env
+
+# Editor settings
+.vscode/
+
+# Python cache
+.pytest_cache/
+

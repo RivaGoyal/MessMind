@@ -1,0 +1,157 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MessMind | Smart Inventory</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="container mt-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>📦 Smart Inventory Intelligence</h2>
+            <p class="text-muted">
+                Monitor ingredient availability and stock health.
+            </p>
+        </div>
+
+        <a href="/" class="btn btn-outline-secondary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <!-- INVENTORY SUMMARY -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Total Ingredients</p>
+                    <h2>{{ inventory_stats.total }}</h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Low Stock Alerts</p>
+                    <h2 class="text-danger">
+                        {{ inventory_stats.low_stock }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Healthy Stock</p>
+                    <h2 class="text-success">
+                        {{ inventory_stats.healthy }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- INVENTORY TABLE -->
+    <div class="card shadow-sm border-0">
+
+        <div class="card-body">
+
+            <h5 class="mb-3">Ingredient Stock Overview</h5>
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Ingredient</th>
+                            <th>Outlet</th>
+                            <th>Available Stock</th>
+                            <th>Reorder Level</th>
+                            <th>Stock Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in ingredients %}
+
+                        <tr>
+                            <td>{{ item.ingredient_id }}</td>
+
+                            <td>
+                                <strong>{{ item.ingredient_name }}</strong>
+                            </td>
+
+                            <td>{{ item.outlet_name }}</td>
+
+                            <td>
+                                {{ item.stock_quantity }} {{ item.unit }}
+                            </td>
+
+                            <td>
+                                {{ item.reorder_level }} {{ item.unit }}
+                            </td>
+
+                            <td>
+                                {% if item.stock_status == 'LOW STOCK' %}
+                                    <span class="badge bg-danger">
+                                        ⚠ Low Stock
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-success">
+                                        ✓ Healthy
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                No ingredients have been registered yet.
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SMART RECOMMENDATION -->
+    <div class="alert alert-info mt-4">
+        <strong>💡 MessMind Insight:</strong>
+
+        {% if inventory_stats.low_stock > 0 %}
+            {{ inventory_stats.low_stock }} ingredient(s) are at or below
+            their reorder level. Restock them to avoid operational shortages.
+        {% else %}
+            All registered ingredients are currently above their reorder levels.
+            Continue monitoring stock as orders are processed.
+        {% endif %}
+    </div>
+
+</div>
+
+</body>
+</html>

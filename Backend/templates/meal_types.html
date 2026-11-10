@@ -1,0 +1,153 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MessMind | Meal Types</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="container mt-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Meal Type Management</h2>
+        <a href="{{ url_for('home') }}" class="btn btn-secondary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Meal Types</h5>
+
+        <button class="btn btn-primary"
+                type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#addMealTypeForm">
+            + Add Meal Type
+        </button>
+    </div>
+
+    <!-- Add Meal Type Form -->
+    <div class="collapse mb-4" id="addMealTypeForm">
+        <div class="card card-body bg-light">
+
+            <h5 class="mb-3">Register New Meal Type</h5>
+
+            <form action="{{ url_for('add_meal_type') }}" method="POST">
+
+                <div class="row">
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Meal Name</label>
+                        <input type="text"
+                               name="meal_name"
+                               class="form-control"
+                               placeholder="Enter meal name"
+                               required>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Outlet</label>
+                        <select name="outlet_id" class="form-select" required>
+                            <option value="">Select Outlet</option>
+                            {% for outlet in outlets %}
+                            <option value="{{ outlet.outlet_id }}">
+                                {{ outlet.outlet_name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description"
+                                  class="form-control"
+                                  rows="3"
+                                  placeholder="Enter meal description"></textarea>
+                    </div>
+
+                </div>
+
+                <button type="submit" class="btn btn-success">
+                    Save Meal Type
+                </button>
+
+            </form>
+
+        </div>
+    </div>
+
+    <!-- Meal Types Table -->
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-striped align-middle">
+
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Meal Name</th>
+                    <th>Outlet</th>
+                    <th>City</th>
+                    <th>Description</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for meal in meal_types %}
+                <tr>
+                    <td>{{ meal.meal_type_id }}</td>
+                    <td>{{ meal.meal_name }}</td>
+                    <td>{{ meal.outlet_name }}</td>
+                    <td>{{ meal.city }}</td>
+                    <td>{{ meal.description or 'N/A' }}</td>
+
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+
+                            <a href="{{ url_for('edit_meal_type', meal_type_id=meal.meal_type_id) }}"
+                               class="btn btn-sm btn-warning">
+                                Edit
+                            </a>
+
+                            <form action="{{ url_for('delete_meal_type', meal_type_id=meal.meal_type_id) }}"
+                                  method="POST"
+                                  class="m-0"
+                                  onsubmit="return confirm('Are you sure you want to delete this meal type?');">
+
+                                <button type="submit" class="btn btn-sm btn-danger">
+                                    Delete
+                                </button>
+
+                            </form>
+
+                        </div>
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center">
+                        No meal types found.
+                    </td>
+                </tr>
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

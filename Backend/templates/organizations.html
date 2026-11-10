@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MessMind | Organizations</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  </head>
+
+  <body>
+    <div class="app-container">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-icon">M</div>
+          <div>
+            <h4>MessMind</h4>
+            <small>Management System</small>
+          </div>
+        </div>
+
+        <p class="menu-heading">MAIN MENU</p>
+
+        <a href="{{ url_for('home') }}" class="nav-link">▦ &nbsp; Dashboard</a>
+        <a href="{{ url_for('organizations') }}" class="nav-link active">▤ &nbsp; Organizations</a>
+        <a href="{{ url_for('outlets') }}" class="nav-link">⌂ &nbsp; Outlets</a>
+        <a href="{{ url_for('customers') }}" class="nav-link">♙ &nbsp; Customers</a>
+        <a href="{{ url_for('staff') }}" class="nav-link">♧ &nbsp; Staff</a>
+
+        <p class="menu-heading">OPERATIONS</p>
+
+        <a href="{{ url_for('meal_types') }}" class="nav-link">🍽 &nbsp; Meal Types</a>
+        <a href="{{ url_for('menus') }}" class="nav-link">☷ &nbsp; Menu Management</a>
+        <a href="{{ url_for('menu_items') }}" class="nav-link">🍲 &nbsp; Menu Items</a>
+        <a href="{{ url_for('meal_sessions') }}" class="nav-link">◷ &nbsp; Meal Sessions</a>
+        <a href="{{ url_for('orders') }}" class="nav-link">▣ &nbsp; Orders</a>
+        <a href="{{ url_for('staff_attendance') }}" class="nav-link">✓ &nbsp; Attendance</a>
+
+        <p class="menu-heading">INVENTORY & REPORTS</p>
+
+        <a href="{{ url_for('inventory') }}" class="nav-link">▥ &nbsp; Smart Inventory</a>
+        <a href="{{ url_for('suppliers') }}" class="nav-link">♧ &nbsp; Suppliers</a>
+        <a href="{{ url_for('food_waste') }}" class="nav-link">♻ &nbsp; Food Waste Intelligence</a>
+        <a href="{{ url_for('menu_advisor') }}" class="nav-link">🧠 &nbsp; Smart Menu Advisor</a>
+        <a href="{{ url_for('feedback') }}" class="nav-link">☆ &nbsp; Feedback</a>
+
+        <div class="sidebar-footer">
+          <span>MessMind</span>
+          <small>Smart Food Management</small>
+        </div>
+      </aside>
+      <main class="main-content">
+        <header class="topbar">
+          <div>
+            <h5>Organizations</h5>
+            <p>Manage registered food service organizations</p>
+          </div>
+
+          <div class="profile">
+            <div class="profile-icon">A</div>
+            <div>
+              <strong>Administrator</strong>
+              <small>System Admin</small>
+            </div>
+          </div>
+        </header>
+
+        <section class="welcome-section">
+          <div>
+            <p class="eyebrow">MANAGEMENT</p>
+            <h2>Organizations</h2>
+            <p>View and manage all registered organizations.</p>
+          </div>
+          <div class="welcome-symbol">🏢</div>
+        </section>
+
+        <section class="content-card">
+          <div class="section-heading">
+            <div>
+              <h4>Registered Organizations</h4>
+              <p>Total organizations: {{ organizations|length }}</p>
+            </div>
+
+            <button class="btn btn-success" type="button" data-bs-toggle="collapse" data-bs-target="#addOrganizationForm">+ Add Organization</button>
+          </div>
+
+          <!-- Add Organization Form -->
+          <div class="collapse mt-4" id="addOrganizationForm">
+            <div class="card card-body">
+              <h5 class="mb-3">Register New Organization</h5>
+
+              <form action="{{ url_for('add_organization') }}" method="POST">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label">Organization Name *</label>
+                    <input type="text" name="organization_name" class="form-control" placeholder="Enter organization name" required />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">Organization Type *</label>
+                    <select name="organization_type" class="form-select" required>
+                      <option value="">Select organization type</option>
+                      <option value="HOSTEL_MESS">Hostel Mess</option>
+                      <option value="HOTEL">Hotel</option>
+                      <option value="RESTAURANT">Restaurant</option>
+                      <option value="CAFE">Cafe</option>
+                    </select>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="email" class="form-control" placeholder="example@email.com" />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">Phone</label>
+                    <input type="tel" name="phone" class="form-control" placeholder="Enter phone number" />
+                  </div>
+
+                  <div class="col-12">
+                    <label class="form-label">Address</label>
+                    <textarea name="address" class="form-control" rows="2" placeholder="Enter organization address"></textarea>
+                  </div>
+                </div>
+
+                <div class="mt-4">
+                  <button type="submit" class="btn btn-success">Save Organization</button>
+
+                  <button type="button" class="btn btn-secondary" data-bs-toggle="collapse" data-bs-target="#addOrganizationForm">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Organizations Table -->
+          <div class="table-responsive mt-4">
+            <table class="table table-hover align-middle">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Organization Name</th>
+                  <th>Type</th>
+                  <th>Email</th>
+                  <th>Phone</th>
+                  <th>Address</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {% for org in organizations %}
+                  <tr>
+                    <td>{{ org.organization_id }}</td>
+
+                    <td>
+                      <strong>{{ org.organization_name }}</strong>
+                    </td>
+
+                    <td>{{ org.organization_type }}</td>
+                    <td>{{ org.email or 'N/A' }}</td>
+                    <td>{{ org.phone or 'N/A' }}</td>
+                    <td>{{ org.address or 'N/A' }}</td>
+
+                    <td>
+                      <div class="d-flex gap-2">
+                        <!-- Edit Button -->
+                        <a href="{{ url_for('edit_organization', organization_id=org.organization_id) }}" class="btn btn-sm btn-outline-primary">Edit</a>
+
+                        <!-- Delete Button -->
+                        <form action="{{ url_for('delete_organization', organization_id=org.organization_id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this organization?');">
+                          <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                {% else %}
+                  <tr>
+                    <td colspan="7" class="text-center">No organizations found in the database.</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <footer>© 2026 MessMind. Smart Food Service Management.</footer>
+      </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

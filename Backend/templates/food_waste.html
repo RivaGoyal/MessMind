@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MessMind | Waste Intelligence</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="container mt-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>♻️ Food Waste Intelligence</h2>
+            <p class="text-muted">
+                Turn food waste data into smarter preparation decisions.
+            </p>
+        </div>
+
+        <a href="/" class="btn btn-outline-secondary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <!-- WASTE SUMMARY -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <small class="text-muted">Food Prepared</small>
+                    <h3>{{ "%.2f"|format(prepared) }}</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <small class="text-muted">Food Consumed</small>
+                    <h3 class="text-success">
+                        {{ "%.2f"|format(consumed) }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <small class="text-muted">Food Wasted</small>
+                    <h3 class="text-danger">
+                        {{ "%.2f"|format(wasted) }}
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <small class="text-muted">Waste Percentage</small>
+                    <h3 class="text-warning">{{ waste_percentage }}%</h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- WASTE PROGRESS -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+
+            <h5>Food Waste Ratio</h5>
+
+            <div class="progress mt-3" style="height: 18px;">
+                <div class="progress-bar bg-danger"
+                     style="width: {{ [waste_percentage, 100]|min }}%;">
+                    {{ waste_percentage }}%
+                </div>
+            </div>
+
+            <small class="text-muted">
+                Percentage of prepared food that was wasted.
+            </small>
+
+        </div>
+    </div>
+
+    <!-- ITEM WISE ANALYSIS -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+
+            <h5 class="mb-3">🔍 Item-wise Waste Analysis</h5>
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Food Item</th>
+                            <th>Prepared</th>
+                            <th>Consumed</th>
+                            <th>Wasted</th>
+                            <th>Waste %</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in waste_analysis %}
+                        <tr>
+                            <td><strong>{{ item.item_name }}</strong></td>
+                            <td>{{ item.prepared }} {{ item.unit }}</td>
+                            <td>{{ item.consumed }} {{ item.unit }}</td>
+                            <td class="text-danger">
+                                {{ item.wasted }} {{ item.unit }}
+                            </td>
+                            <td>
+                                {% if item.waste_percentage >= 20 %}
+                                    <span class="badge bg-danger">
+                                        {{ item.waste_percentage }}%
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-success">
+                                        {{ item.waste_percentage }}%
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">
+                                No waste analysis records available.
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                    </tbody>
+                </table>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- SMART RECOMMENDATIONS -->
+    <div class="alert alert-info mb-4">
+
+        <h5>💡 MessMind Smart Recommendations</h5>
+
+        {% for recommendation in recommendations %}
+            <p class="mb-2">🔔 {{ recommendation }}</p>
+        {% endfor %}
+
+    </div>
+
+    <!-- RECENT RECORDS -->
+    <div class="card shadow-sm border-0 mb-5">
+        <div class="card-body">
+
+            <h5 class="mb-3">Recent Food Waste Records</h5>
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Food Item</th>
+                            <th>Outlet</th>
+                            <th>Session Date</th>
+                            <th>Prepared</th>
+                            <th>Consumed</th>
+                            <th>Wasted</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for record in waste_records %}
+                        <tr>
+                            <td>{{ record.waste_id }}</td>
+                            <td>{{ record.item_name or 'N/A' }}</td>
+                            <td>{{ record.outlet_name or 'N/A' }}</td>
+                            <td>{{ record.service_date or 'N/A' }}</td>
+                            <td>{{ record.prepared_quantity }} {{ record.unit }}</td>
+                            <td>{{ record.consumed_quantity }} {{ record.unit }}</td>
+                            <td class="text-danger">
+                                {{ record.wasted_quantity }} {{ record.unit }}
+                            </td>
+                        </tr>
+
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted">
+                                No food waste records found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>
