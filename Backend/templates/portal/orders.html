@@ -1,0 +1,26 @@
+{% extends "portal/base.html" %}
+{% from "portal/_macros.html" import order_card %}
+
+{% block title %}My orders{% endblock %}
+{% block heading %}My orders{% endblock %}
+{% block subheading %}Track, pay and reorder{% endblock %}
+{% block appbar_right %}<a class="pm-icon-btn" href="{{ url_for('portal_menu') }}" aria-label="New order">＋</a>{% endblock %}
+
+{% block content %}
+{% if active %}
+<div class="pm-section-title" style="margin-top:6px;"><h3>In progress</h3></div>
+{% for o in active %}{{ order_card(o) }}{% endfor %}
+{% endif %}
+
+<div class="pm-section-title" {% if not active %}style="margin-top:6px;"{% endif %}><h3>Past orders</h3></div>
+{% for o in past %}
+    {{ order_card(o) }}
+{% else %}
+<div class="pm-empty">
+    <div class="e">🧾</div>
+    <b>No orders yet</b>
+    Your orders will appear here.
+    <div class="mt-3"><a class="pm-btn" href="{{ url_for('portal_menu') }}">Order your first meal</a></div>
+</div>
+{% endfor %}
+{% endblock %}

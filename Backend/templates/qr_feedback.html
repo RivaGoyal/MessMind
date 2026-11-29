@@ -1,0 +1,115 @@
+{% extends "insights_base.html" %}
+
+{% block title %}QR Feedback System{% endblock %}
+{% block heading %}📱 QR Feedback System{% endblock %}
+{% block subheading %}Customers scan a QR code to give instant feedback.{% endblock %}
+
+{% block content %}
+
+<form method="GET" action="{{ url_for('qr_feedback') }}" class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Outlet</label>
+            <select name="outlet_id" class="form-select" onchange="this.form.submit()">
+                <option value="">Select outlet</option>
+                {% for o in outlets %}<option value="{{ o.outlet_id }}" {% if selected_outlet == o.outlet_id %}selected{% endif %}>{{ o.outlet_name }}</option>{% endfor %}
+            </select>
+        </div>
+        {% if selected_outlet %}
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Link to a meal session (optional)</label>
+            <select name="session_id" class="form-select" onchange="this.form.submit()">
+                <option value="">Whole outlet (customer chooses session)</option>
+                {% for s in sessions %}<option value="{{ s.session_id }}" {% if session_id == s.session_id %}selected{% endif %}>{{ s.service_date }} · {{ s.meal_name }} · {{ s.start_time }}</option>{% endfor %}
+            </select>
+        </div>
+        {% endif %}
+    </div>
+</form>
+
+{% if feedback_url %}
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="insight-card text-center" id="printArea">
+            <h4 class="mb-1">{{ outlet.outlet_name }}</h4>
+            <p class="text-muted">Scan to share your feedback 🍽️</p>
+            <div id="qrcode" class="d-inline-block p-3 bg-white border rounded"></div>
+            <p class="small text-muted mt-3 mb-0" style="word-break:break-all;">{{ feedback_url }}</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap no-print">
+            <button class="btn btn-success" onclick="downloadQR()">⬇ Download PNG</button>
+            <button class="btn btn-outline-secondary" onclick="window.print()">🖨 Print</button>
+            <a href="{{ feedback_url }}" target="_blank" class="btn btn-outline-secondary">Open form</a>
+            <button class="btn btn-outline-secondary" onclick='navigator.clipboard.writeText({{ feedback_url|tojson }})' >Copy link</button>
+        </div>
+        {% if not phone_reachable %}
+        <div class="alert alert-danger mt-3 small no-print">
+            <strong>Phones cannot open this QR yet.</strong> It points to <code>127.0.0.1</code>, which means
+            "this computer". Start MessMind with <code>python start_public.py</code> (works on any network,
+            including mobile data) and reload this page - the QR will then use the public link.
+        </div>
+        {% elif feedback_url.startswith('http://') %}
+        <div class="alert alert-info mt-3 small no-print">
+            This QR works for phones on the <strong>same Wi-Fi</strong> as this computer. For any network,
+            start MessMind with <code>python start_public.py</code> and reload this page.
+        </div>
+        {% else %}
+        <div class="alert alert-success mt-3 small no-print">
+            ✅ This QR works on any phone and any network.
+            {% if 'trycloudflare.com' in feedback_url %}It stays valid while <code>start_public.py</code>
+            is running; a new link is made each time it starts, so print the QR again after a restart.{% endif %}
+        </div>
+        {% endif %}
+    </div>
+    <div class="col-lg-7">
+        <div class="insight-card">
+            <h5>🕒 Latest Feedback — {{ outlet.outlet_name }}</h5>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Date</th><th>Customer</th><th>Item</th><th>Rating</th><th>Comment</th></tr></thead>
+                <tbody>
+                {% for f in recent %}
+                    <tr><td class="small">{{ f.feedback_date.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ f.customer_name }}</td><td>{{ f.item_name or '—' }}</td>
+                        <td>{{ '★' * f.rating }}</td><td class="small">{{ f.comments or '—' }}</td></tr>
+                {% else %}<tr><td colspan="5" class="text-muted">No feedback yet.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+            <a href="{{ url_for('feedback_intelligence', outlet_id=selected_outlet) }}" class="btn btn-sm btn-outline-success">Analyse feedback →</a>
+        </div>
+        <div class="insight-card">
+            <h5>ℹ️ How it works</h5>
+            <ol class="small mb-0">
+                <li>Print the QR code and place it on tables or the serving counter.</li>
+                <li>Customers scan it, enter their name and 10-digit phone number, pick a rating and add comments.</li>
+                <li>Existing customers are matched by phone number at this outlet; new customers are registered as <strong>GUEST</strong>.</li>
+                <li>Feedback appears immediately in Feedback, Feedback Intelligence and the Notification Center (for 1–2 star ratings).</li>
+            </ol>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">Select an outlet to generate its feedback QR code.</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+{% if feedback_url %}
+<script src="{{ url_for('static', filename='vendor/qrcode.min.js') }}"></script>
+<script>
+    const qrBox = document.getElementById('qrcode');
+    if (typeof QRCode !== 'undefined') {
+        new QRCode(qrBox, { text: {{ feedback_url|tojson }}, width: 240, height: 240, correctLevel: QRCode.CorrectLevel.M });
+    } else {
+        qrBox.innerHTML = '<p class="text-danger small mb-0">QR library could not load (no internet). Share the link below instead.</p>';
+    }
+    function downloadQR() {
+        const canvas = qrBox.querySelector('canvas');
+        const img = qrBox.querySelector('img');
+        const link = document.createElement('a');
+        link.download = 'messmind-feedback-qr-{{ selected_outlet }}.png';
+        link.href = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+        if (link.href) link.click();
+    }
+</script>
+{% endif %}
+{% endblock %}

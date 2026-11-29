@@ -1,0 +1,103 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import kpi, value_or_dash, export_buttons with context %}
+
+{% block title %}Smart Reorder Suggestions{% endblock %}
+{% block heading %}🛒 Smart Reorder Suggestions{% endblock %}
+{% block subheading %}Automatic reorder quantities based on real consumption.{% endblock %}
+
+{% block content %}
+
+<form method="GET" action="{{ url_for('smart_reorder_suggestions') }}" class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Outlet</label>
+            <select name="outlet_id" class="form-select">
+                <option value="">All Outlets</option>
+                {% for outlet in outlets %}
+                <option value="{{ outlet.outlet_id }}" {% if selected_outlet == outlet.outlet_id %}selected{% endif %}>{{ outlet.outlet_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label fw-semibold">Supplier lead time (days)</label>
+            <input type="number" name="lead_days" class="form-control" value="{{ lead_days }}" min="1" max="30">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label fw-semibold">Stock cover (days)</label>
+            <input type="number" name="cover_days" class="form-control" value="{{ cover_days }}" min="1" max="60">
+        </div>
+        <div class="col-md-auto">
+            <button class="btn btn-success">Recalculate</button>
+            <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print Order List</button>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">{{ kpi("Critical", summary.critical, "At or below reorder level", "danger") }}</div>
+    <div class="col-md-3">{{ kpi("High Priority", summary.high, "Will run out within lead time", "warning") }}</div>
+    <div class="col-md-3">{{ kpi("Items to Order", summary.to_order, summary.plan ~ " more to plan soon") }}</div>
+    <div class="col-md-3">{{ kpi("Estimated Order Cost", "₹%.2f"|format(summary.cost),
+        (summary.unpriced ~ " item(s) without price") if summary.unpriced else "Using latest received prices", "success") }}</div>
+</div>
+
+<div class="insight-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h5 class="mb-0">📦 Reorder Recommendations</h5>{{ export_buttons('reorder', outlet=selected_outlet) }}</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Priority</th>
+                    <th>Ingredient</th>
+                    <th>Outlet</th>
+                    <th>Stock</th>
+                    <th>Reorder Level</th>
+                    <th>Daily Usage</th>
+                    <th>Days of Cover</th>
+                    <th>Order Quantity</th>
+                    <th>Preferred Supplier</th>
+                    <th>Est. Cost</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for p in plan %}
+                <tr>
+                    <td>
+                        <span class="badge {% if p.priority == 'CRITICAL' %}bg-danger{% elif p.priority == 'HIGH' %}bg-warning text-dark{% elif p.priority == 'PLAN' %}bg-info text-dark{% else %}bg-success{% endif %}">
+                            {{ p.priority }}
+                        </span>
+                    </td>
+                    <td><strong>{{ p.ingredient_name }}</strong></td>
+                    <td>{{ p.outlet_name }}</td>
+                    <td>{{ p.stock_quantity }} {{ p.unit }}</td>
+                    <td>{{ p.reorder_level }} {{ p.unit }}</td>
+                    <td>{{ p.daily_usage }} {{ p.unit }}</td>
+                    <td>{{ value_or_dash(p.days_cover, ' days') }}</td>
+                    <td class="fw-bold">
+                        {% if p.suggested_quantity > 0 %}{{ p.suggested_quantity }} {{ p.unit }}{% else %}<span class="text-muted">—</span>{% endif %}
+                    </td>
+                    <td>{{ p.supplier or '—' }}</td>
+                    <td>
+                        {% if p.suggested_quantity > 0 %}
+                            {% if p.estimated_cost is none %}<span class="text-muted">No price</span>
+                            {% else %}₹{{ "%.2f"|format(p.estimated_cost) }}{% endif %}
+                        {% else %}—{% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="10" class="text-center text-muted py-4">No ingredients recorded.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    <strong>How quantities are calculated:</strong> daily usage = ingredient used by non-cancelled orders in the last
+    30 days (from recipes) ÷ 30. Reorder point = reorder level + daily usage × lead time.
+    Order quantity tops stock up to reorder level + daily usage × (lead time + cover days).
+    Ingredients with no recorded usage but stock at or below reorder level are topped up to twice the reorder level.
+    The preferred supplier is the one with the most received purchases of that ingredient.
+</div>
+
+{% endblock %}

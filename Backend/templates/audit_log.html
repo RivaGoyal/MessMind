@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Audit Log{% endblock %}
+{% block heading %}🧾 Audit Log{% endblock %}
+{% block subheading %}Every change to business data, recorded automatically by database triggers.{% endblock %}
+
+{% block content %}
+
+<form method="GET" action="{{ url_for('audit_log') }}" class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label fw-semibold">Table</label>
+            <select name="table" class="form-select">
+                <option value="">All tables</option>
+                {% for t in tables %}<option value="{{ t }}" {% if filters.table == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label fw-semibold">Action</label>
+            <select name="action" class="form-select">
+                <option value="">All</option>
+                {% for a in ['INSERT', 'UPDATE', 'DELETE'] %}<option value="{{ a }}" {% if filters.action == a %}selected{% endif %}>{{ a }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label fw-semibold">Changed by</label>
+            <input type="text" name="user" class="form-control" value="{{ filters.user }}" maxlength="100">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label fw-semibold">From</label>
+            <input type="date" name="start_date" class="form-control" value="{{ filters.start_date }}" max="{{ today }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label fw-semibold">To</label>
+            <input type="date" name="end_date" class="form-control" value="{{ filters.end_date }}" max="{{ today }}">
+        </div>
+        <div class="col-md-auto">
+            <button class="btn btn-success">Filter</button>
+            <a href="{{ url_for('audit_log') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="insight-card">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h5 class="mb-0">{{ total }} change(s)</h5>
+        <a class="btn btn-sm btn-outline-success"
+           href="{{ url_for('export_report', report='audit-log', fmt='xlsx', start_date=filters.start_date or today, end_date=filters.end_date or today) }}">
+           ⬇ Export to Excel</a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead class="table-dark">
+                <tr><th>When</th><th>Who</th><th>Action</th><th>Table</th><th>Record</th><th>Changes</th></tr>
+            </thead>
+            <tbody>
+            {% for r in rows %}
+                <tr>
+                    <td class="small text-nowrap">{{ r.changed_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td>{{ r.changed_by }}</td>
+                    <td><span class="badge {% if r.action == 'INSERT' %}bg-success{% elif r.action == 'UPDATE' %}bg-primary{% else %}bg-danger{% endif %}">{{ r.action }}</span></td>
+                    <td>{{ r.table_name }}</td>
+                    <td>#{{ r.record_id }}</td>
+                    <td class="small">
+                        {% for field, old, new in r.changes[:8] %}
+                            <div><code>{{ field }}</code>:
+                                {% if r.action == 'UPDATE' %}<span class="text-danger text-decoration-line-through">{{ old }}</span> → <span class="text-success">{{ new }}</span>
+                                {% elif r.action == 'INSERT' %}{{ new }}{% else %}{{ old }}{% endif %}</div>
+                        {% endfor %}
+                        {% if r.changes|length > 8 %}<div class="text-muted">… {{ r.changes|length - 8 }} more field(s)</div>{% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6" class="text-center text-muted py-4">No changes recorded for these filters.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pages > 1 %}
+    <nav class="d-flex justify-content-between align-items-center mt-2">
+        <small class="text-muted">Page {{ page }} of {{ pages }}</small>
+        <div>
+            {% set args = filters.copy() %}
+            {% if page > 1 %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('audit_log', page=page-1, **args) }}">← Newer</a>{% endif %}
+            {% if page < pages %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('audit_log', page=page+1, **args) }}">Older →</a>{% endif %}
+        </div>
+    </nav>
+    {% endif %}
+</div>
+
+<div class="alert alert-info">
+    Recorded by 45 <code>AFTER INSERT / UPDATE / DELETE</code> triggers on 15 tables
+    (<code>5. Triggers/02_audit_triggers.sql</code>). Changes made in the web app show the MessMind username;
+    changes made directly in MySQL show the MySQL account. Password hashes are never recorded.
+</div>
+{% endblock %}

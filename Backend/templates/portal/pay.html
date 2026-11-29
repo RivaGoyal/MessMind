@@ -1,0 +1,66 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Pay for order #{{ order.order_id }}{% endblock %}
+{% block back %}<a class="pm-icon-btn" href="{{ url_for('portal_order_detail', order_id=order.order_id) }}" aria-label="Back">‹</a>{% endblock %}
+{% block heading %}Payment{% endblock %}
+{% block subheading %}Order #{{ order.order_id }} · {{ order.outlet_name }}{% endblock %}
+
+{% block content %}
+<div class="pm-demo">
+    <span style="font-size:20px;">🧪</span>
+    <span><b>Demo mode.</b> This is a project demo - no money is charged and no payment app opens.
+        Pressing Pay only records the payment in MessMind.</span>
+</div>
+
+<div class="pm-card">
+    <div class="pm-amount">
+        <div class="pm-small pm-muted">Amount to pay</div>
+        <div class="v">{{ order.total_amount|rupees }}</div>
+        <div class="pm-small pm-muted">{{ lines|sum(attribute='quantity') }} item{{ 's' if lines|sum(attribute='quantity') != 1 }} · {{ order_types.get(order.order_type, order.order_type) }}</div>
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('portal_pay', order_id=order.order_id) }}" id="payForm" data-once>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="pm-section-title" style="margin-top:4px;"><h3>Choose how to pay</h3></div>
+    {% for code, m in payment_methods.items() %}
+    <label class="pm-method">
+        <input type="radio" name="method" value="{{ code }}" {{ 'checked' if loop.first }}>
+        <span class="box">
+            <span class="ic">{{ m[0] }}</span>
+            <span class="tx"><b>{{ m[1] }}</b><span>{{ m[2] }}</span></span>
+            <span class="radio"></span>
+        </span>
+    </label>
+    {% endfor %}
+
+    <button type="submit" class="pm-btn mt-3" id="payBtn">🔒 Pay {{ order.total_amount|rupees }}</button>
+    <p class="pm-tiny pm-muted text-center mt-2">Prefer to pay later? You can also pay at the counter when you collect your food.</p>
+</form>
+{% endblock %}
+
+{% block overlays %}
+<div class="pm-processing" id="processing" role="status" aria-live="polite">
+    <div class="pm-spinner"></div>
+    <div id="processingText">Processing payment…</div>
+    <div class="pm-tiny pm-muted">Demo mode · no money is charged</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var form = document.getElementById("payForm");
+    form.addEventListener("submit", function (e) {
+        if (form.dataset.sent) { e.preventDefault(); return; }
+        e.preventDefault();
+        form.dataset.sent = "1";
+        var method = (form.querySelector("input[name=method]:checked") || {}).value;
+        document.getElementById("processingText").textContent =
+            method === "CASH" ? "Confirming cash payment…" : method === "CARD" ? "Contacting your bank…" : "Waiting for UPI approval…";
+        document.getElementById("processing").classList.add("show");
+        setTimeout(function () { form.submit(); }, 1400);
+    });
+})();
+</script>
+{% endblock %}

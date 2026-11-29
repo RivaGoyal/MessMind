@@ -1,0 +1,246 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Order food{% endblock %}
+{% block body_class %}has-cartbar{% endblock %}
+{% block heading %}Order food{% endblock %}
+{% block subheading %}{% if selected_slot %}{{ selected_slot.slot_label|title }} · {{ selected_slot.meal_name }} ({{ selected_slot.start_time }}–{{ selected_slot.end_time }}){% else %}⚡ Order now · ready as soon as possible{% endif %}{% endblock %}
+
+{% block content %}
+<div class="pm-scroll-x" style="margin-bottom:6px;">
+    <a class="pm-slot now {{ 'active' if not session_id }}" href="{{ url_for('portal_menu', slot='now') }}">
+        <div class="when">⚡ RIGHT NOW</div>
+        <div class="meal">Order now</div>
+        <div class="time">As soon as possible</div>
+    </a>
+    {% for s in slots %}
+    <a class="pm-slot {{ 'active' if s.session_id == session_id }}" href="{{ url_for('portal_menu', slot=s.session_id) }}">
+        <div class="when">{{ s.slot_label }}</div>
+        <div class="meal">{{ s.meal_name }}</div>
+        <div class="time">{{ s.start_time or '' }}{% if s.end_time %} – {{ s.end_time }}{% endif %}</div>
+    </a>
+    {% endfor %}
+</div>
+
+{% if items %}
+<div class="pm-search"><input type="search" id="menuSearch" placeholder="Search dishes" autocomplete="off" aria-label="Search dishes"></div>
+
+{% if categories|length > 1 %}
+<div class="pm-chips" id="catChips">
+    <button class="pm-chip active" data-cat="">All</button>
+    {% for c in categories %}<button class="pm-chip" data-cat="{{ c }}">{{ c|food_emoji }} {{ c }}</button>{% endfor %}
+</div>
+{% endif %}
+
+<div id="menuList">
+{% for c in categories %}
+    <div class="pm-cat" data-cat="{{ c }}">
+        <div class="pm-cat-title">{{ c|food_emoji }} {{ c }}</div>
+        {% for i in items if i.category == c %}
+        <div class="pm-item {{ 'soldout' if i.max_quantity <= 0 }}" data-id="{{ i.item_id }}"
+             data-name="{{ i.item_name|lower }} {{ (i.description or '')|lower }}">
+            <div class="thumb">{{ i.category|food_emoji }}</div>
+            <div class="body">
+                <div class="name">{{ i.item_name }}</div>
+                {% if i.description %}<div class="desc">{{ i.description }}</div>{% endif %}
+                <div class="meta">
+                    {% if i.is_bestseller %}<span class="pm-pill best">🔥 Bestseller</span>{% endif %}
+                    {% if i.avg_rating %}<span><span class="pm-stars">★ {{ i.avg_rating }}</span> ({{ i.reviews }})</span>{% endif %}
+                    {% if 0 < i.max_quantity < 6 %}<span style="color:#b4561b;font-weight:700;">Only {{ i.max_quantity }} left</span>{% endif %}
+                </div>
+                <div class="foot">
+                    <span class="price">{{ i.selling_price|rupees }}</span>
+                    {% if i.max_quantity > 0 %}
+                    <span class="qty-slot" data-id="{{ i.item_id }}"></span>
+                    {% else %}
+                    <span class="pm-small" style="font-weight:700;color:var(--pm-red);">Sold out</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% endfor %}
+</div>
+<div class="pm-empty" id="noMatch" style="display:none;"><div class="e">🔎</div><b>No dishes match</b>Try another word.</div>
+{% else %}
+<div class="pm-empty">
+    <div class="e">🍽️</div>
+    <b>Nothing on the menu for this meal yet</b>
+    The kitchen hasn't added dishes for it. Try <a href="{{ url_for('portal_menu', slot='now') }}">Order now</a>.
+</div>
+{% endif %}
+{% endblock %}
+
+{% block overlays %}
+<button type="button" class="pm-cartbar" id="cartBar" aria-label="View cart">
+    <span><span class="l1" id="cartCount">0 items</span><br><span class="l2" id="cartTotal">₹0</span></span>
+    <span style="font-size:16px;">View cart ›</span>
+</button>
+
+<div class="pm-sheet-bg" id="sheetBg"></div>
+<section class="pm-sheet" id="cartSheet" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <h3 id="cartTitle" style="font-size:19px;font-weight:800;margin:0;">Your cart</h3>
+        <button type="button" class="pm-btn sm ghost" id="clearCart">Clear</button>
+    </div>
+    <div class="pm-small pm-muted mb-2">
+        {% if selected_slot %}For {{ selected_slot.slot_label|lower }}'s {{ selected_slot.meal_name|lower }} ({{ selected_slot.start_time }}){% else %}Ready as soon as possible{% endif %}
+    </div>
+    <div id="cartLines"></div>
+
+    <form method="POST" action="{{ url_for('portal_place_order') }}" id="orderForm" data-once>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="session_id" value="{{ session_id or '' }}">
+        <input type="hidden" name="cart" id="cartField">
+
+        <div class="pm-field mt-3">
+            <label>How will you eat?</label>
+            <div class="pm-seg">
+                <input type="radio" name="order_type" id="ot1" value="DINE_IN" checked><label for="ot1">🍽️ Dine in</label>
+                <input type="radio" name="order_type" id="ot2" value="TAKEAWAY"><label for="ot2">🛍️ Takeaway</label>
+            </div>
+        </div>
+
+        <div class="pm-bill pm-card flat">
+            <div class="r"><span>Item total</span><span id="billItems">₹0</span></div>
+            <div class="r"><span>Packing / service</span><span style="color:var(--pm-green);font-weight:700;">FREE</span></div>
+            <div class="r total"><span>To pay</span><span id="billTotal">₹0</span></div>
+        </div>
+
+        <button type="submit" class="pm-btn" id="placeBtn">Place order · <span id="placeTotal">₹0</span></button>
+        <p class="pm-tiny pm-muted text-center mt-2 mb-0">You can pay now or at the counter. Prices are confirmed by the mess.</p>
+    </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    "use strict";
+    var ITEMS = {{ items|tojson }};
+    var REORDER = {{ reorder_cart|tojson }};
+    var KEY = "mm.cart.{{ session_id or 'now' }}";
+    var byId = {};
+    ITEMS.forEach(function (i) { byId[i.item_id] = i; });
+
+    var cart = {};
+    try { cart = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { cart = {}; }
+    if (REORDER.length) {
+        cart = {};
+        REORDER.forEach(function (l) { cart[l.item_id] = l.qty; });
+    }
+    // Drop anything no longer on the menu / over the limit
+    Object.keys(cart).forEach(function (id) {
+        var item = byId[id];
+        if (!item || item.max_quantity <= 0) { delete cart[id]; return; }
+        cart[id] = Math.max(0, Math.min(parseInt(cart[id], 10) || 0, item.max_quantity));
+        if (!cart[id]) { delete cart[id]; }
+    });
+
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
+
+    function setQty(id, qty) {
+        var item = byId[id];
+        if (!item) { return; }
+        qty = Math.max(0, Math.min(qty, item.max_quantity));
+        if (qty === 0) { delete cart[id]; } else { cart[id] = qty; }
+        save();
+        MM.vibrate(8);
+        render();
+    }
+
+    function control(id) {
+        var qty = cart[id] || 0;
+        if (!qty) {
+            return '<button type="button" class="pm-add" data-act="add" data-id="' + id + '">ADD</button>';
+        }
+        var full = qty >= byId[id].max_quantity;
+        return '<span class="pm-stepper"><button type="button" data-act="dec" data-id="' + id + '" aria-label="Remove one">−</button>' +
+               '<span>' + qty + '</span><button type="button" data-act="inc" data-id="' + id + '" aria-label="Add one"' +
+               (full ? ' disabled style="opacity:.45"' : '') + '>+</button></span>';
+    }
+
+    function render() {
+        document.querySelectorAll(".qty-slot").forEach(function (slot) {
+            slot.innerHTML = control(slot.dataset.id);
+        });
+        var count = 0, total = 0, lines = "";
+        Object.keys(cart).forEach(function (id) {
+            var item = byId[id], qty = cart[id];
+            count += qty;
+            total += qty * Number(item.selling_price);
+            lines += '<div class="pm-line"><span style="font-size:22px;">' + emoji(item.category) + '</span>' +
+                     '<span class="n">' + escapeHtml(item.item_name) + '<br><span class="pm-tiny pm-muted">' +
+                     MM.rupees(item.selling_price) + ' each</span></span>' + control(id) +
+                     '<span class="p">' + MM.rupees(qty * Number(item.selling_price)) + '</span></div>';
+        });
+        document.getElementById("cartLines").innerHTML = lines ||
+            '<div class="pm-empty" style="padding:16px;"><div class="e">🛒</div>Your cart is empty</div>';
+        var bar = document.getElementById("cartBar");
+        bar.classList.toggle("show", count > 0);
+        document.getElementById("cartCount").textContent = count + (count === 1 ? " item" : " items");
+        ["cartTotal", "billItems", "billTotal", "placeTotal"].forEach(function (id) {
+            document.getElementById(id).textContent = MM.rupees(total);
+        });
+        document.getElementById("placeBtn").disabled = count === 0;
+        document.getElementById("cartField").value = JSON.stringify(
+            Object.keys(cart).map(function (id) { return { item_id: Number(id), qty: cart[id] }; }));
+        if (!count) { closeSheet(); }
+    }
+
+    var EMOJI = {{ {'breakfast':'🍳','lunch':'🍛','dinner':'🍲','snacks':'🥪','beverages':'☕','dessert':'🍨'}|tojson }};
+    function emoji(cat) { return EMOJI[(cat || "").toLowerCase()] || "🍽️"; }
+    function escapeHtml(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+    document.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-act]");
+        if (!btn) { return; }
+        var id = btn.dataset.id, qty = cart[id] || 0;
+        setQty(id, btn.dataset.act === "dec" ? qty - 1 : qty + 1);
+    });
+
+    function openSheet() { document.body.classList.add("sheet-open"); }
+    function closeSheet() { document.body.classList.remove("sheet-open"); }
+    document.getElementById("cartBar").addEventListener("click", openSheet);
+    document.getElementById("sheetBg").addEventListener("click", closeSheet);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeSheet(); } });
+    document.getElementById("clearCart").addEventListener("click", function () { cart = {}; save(); render(); });
+    document.getElementById("orderForm").addEventListener("submit", function () {
+        try { localStorage.removeItem(KEY); } catch (e) {}
+    });
+
+    // Search + category filter
+    var search = document.getElementById("menuSearch");
+    var activeCat = "";
+    function filter() {
+        var q = (search ? search.value : "").trim().toLowerCase(), shown = 0;
+        document.querySelectorAll(".pm-cat").forEach(function (cat) {
+            var catVisible = 0;
+            var catOk = !activeCat || cat.dataset.cat === activeCat;
+            cat.querySelectorAll(".pm-item").forEach(function (row) {
+                var ok = catOk && (!q || row.dataset.name.indexOf(q) !== -1);
+                row.style.display = ok ? "" : "none";
+                if (ok) { catVisible++; }
+            });
+            cat.style.display = catVisible ? "" : "none";
+            shown += catVisible;
+        });
+        var none = document.getElementById("noMatch");
+        if (none) { none.style.display = shown ? "none" : ""; }
+    }
+    if (search) { search.addEventListener("input", filter); }
+    document.querySelectorAll("#catChips .pm-chip").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+            document.querySelectorAll("#catChips .pm-chip").forEach(function (c) { c.classList.remove("active"); });
+            chip.classList.add("active");
+            activeCat = chip.dataset.cat;
+            filter();
+        });
+    });
+
+    render();
+    if (REORDER.length) { openSheet(); }
+})();
+</script>
+{% endblock %}

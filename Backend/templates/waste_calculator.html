@@ -1,0 +1,731 @@
+{% extends "base.html" %}
+
+{% block title %}Waste-to-Money Calculator{% endblock %}
+{% block heading %}Waste-to-Money Calculator{% endblock %}
+{% block subheading %}Understand the financial impact of food waste across your outlets.{% endblock %}
+
+{% block head %}
+<style>
+        :root {
+            --green: #183d32;
+            --green-light: #eaf2ed;
+            --gold: #c6a15b;
+            --background: #f5f7f5;
+            --text: #26352e;
+            --muted: #78847d;
+            --border: #e5ebe6;
+        }
+
+        body {
+            background: var(--background);
+            color: var(--text);
+            font-family: Arial, sans-serif;
+        }
+
+
+
+
+
+        .page-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .main-content .page-heading h2 {
+            font-weight: 700;
+            color: var(--green);
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .filter-card,
+        .content-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 23px;
+            margin-bottom: 23px;
+            box-shadow: 0 3px 12px rgba(25, 55, 40, .035);
+        }
+
+        .section-title {
+            color: var(--green);
+            font-weight: 700;
+            font-size: 17px;
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #59675e;
+        }
+
+        .form-control,
+        .form-select {
+            border-color: var(--border);
+            padding: 10px 12px;
+            font-size: 14px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 3px rgba(198, 161, 91, .12);
+        }
+
+        .btn-primary-custom {
+            background: var(--green);
+            border: 1px solid var(--green);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 7px;
+            font-weight: 600;
+        }
+
+        .btn-primary-custom:hover {
+            background: #245442;
+            color: white;
+        }
+
+        .btn-outline-custom {
+            border: 1px solid var(--border);
+            color: var(--green);
+            background: white;
+            padding: 10px 17px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        .summary-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 23px;
+            height: 100%;
+            box-shadow: 0 3px 12px rgba(25, 55, 40, .035);
+        }
+
+        .summary-label {
+            color: var(--muted);
+            font-size: 13px;
+            margin-bottom: 12px;
+        }
+
+        .summary-value {
+            color: var(--green);
+            font-size: 27px;
+            font-weight: 700;
+        }
+
+        .summary-description {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 8px;
+        }
+
+        .loss-card {
+            border-left: 4px solid var(--gold);
+        }
+
+        .warning-card {
+            border-left: 4px solid #d49b46;
+        }
+
+        .table {
+            margin-bottom: 0;
+            vertical-align: middle;
+        }
+
+        .table thead th {
+            background: #f3f6f3;
+            color: #526157;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            padding: 14px;
+            white-space: nowrap;
+        }
+
+        .table tbody td {
+            padding: 14px;
+            font-size: 14px;
+            border-color: var(--border);
+        }
+
+        .cost {
+            color: var(--green);
+            font-weight: 700;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 35px 15px;
+            color: var(--muted);
+        }
+
+        .empty-state strong {
+            display: block;
+            color: var(--green);
+            margin-bottom: 7px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 320px;
+        }
+
+        .info-note {
+            background: var(--green-light);
+            color: #345b48;
+            border-radius: 9px;
+            padding: 15px 18px;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .badge-soft {
+            background: var(--green-light);
+            color: var(--green);
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Collapsible dropdown sections */
+
+        .dropdown-card {
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .dropdown-summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 22px 23px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            color: var(--green);
+            font-size: 17px;
+            font-weight: 700;
+            user-select: none;
+            transition: background .2s ease;
+        }
+
+        .dropdown-summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .dropdown-summary::after {
+            content: "+";
+            flex-shrink: 0;
+            font-size: 24px;
+            line-height: 1;
+            font-weight: 400;
+            color: var(--gold);
+        }
+
+        .dropdown-card[open] > .dropdown-summary::after {
+            content: "−";
+        }
+
+        .dropdown-summary:hover {
+            background: #f8faf8;
+        }
+
+        .dropdown-content {
+            padding: 0 23px 23px;
+        }
+
+        .dropdown-summary .badge-soft {
+            margin-left: auto;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .summary-value {
+                font-size: 23px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .dropdown-summary {
+                padding: 18px;
+                font-size: 15px;
+            }
+
+            .dropdown-content {
+                padding: 0 18px 18px;
+            }
+        }
+
+        @media print {
+            body { background:white; }
+            .sidebar, .topbar, .filter-card, .no-print, footer {
+                display: none !important;
+            }
+
+            .app-container { display:block !important; }
+            .main-content { width:100% !important; margin:0 !important; padding:10px !important; }
+
+            .content-card,
+            .summary-card {
+                box-shadow: none;
+                break-inside: avoid;
+            }
+
+            .dropdown-card:not([open]) > .dropdown-content {
+                display: block !important;
+            }
+
+            .dropdown-summary::after {
+                display: none;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    
+    
+
+        
+            
+
+        <!-- PAGE HEADING -->
+        <div class="page-heading">
+            <div>
+                <h2>Waste-to-Money Calculator</h2>
+                <div class="subtitle">
+                    Understand the financial impact of food waste across your outlets.
+                </div>
+            </div>
+
+            <button class="btn-outline-custom no-print" onclick="window.print()">Print / Save PDF</button>
+        </div>
+
+        <!-- FILTERS -->
+        <section class="filter-card no-print">
+
+            <div class="section-title">Filter Waste Records</div>
+
+            <form method="GET" action="{{ url_for('waste_calculator') }}">
+
+                <div class="row g-3 align-items-end">
+
+                    <div class="col-md-3">
+                        <label class="form-label">Start Date</label>
+
+                        <input
+                            type="date"
+                            class="form-control"
+                            name="start_date"
+                            value="{{ start_date }}"
+                            max="{{ today }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">End Date</label>
+
+                        <input
+                            type="date"
+                            class="form-control"
+                            name="end_date"
+                            value="{{ end_date }}"
+                            max="{{ today }}"
+                            required
+                        >
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Select Outlet</label>
+
+                        <select
+                            class="form-select"
+                            name="outlet_id"
+                        >
+                            <option value="">All Outlets</option>
+
+                            {% for outlet in outlets %}
+                            <option
+                                value="{{ outlet.outlet_id }}"
+                                {% if selected_outlet|string == outlet.outlet_id|string %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ outlet.outlet_name }}
+                            </option>
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                    <div class="col-md-3 d-flex gap-2">
+
+                        <button type="submit" class="btn-primary-custom">
+                            Apply Filters
+                        </button>
+
+                        <a href="{{ url_for('waste_calculator') }}" class="btn-outline-custom">
+                            Reset
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </form>
+        </section>
+
+        <!-- SUMMARY CARDS -->
+        <div class="row g-3 mb-4">
+
+            <div class="col-md-4">
+                <div class="summary-card loss-card">
+
+                    <div class="summary-label">
+                        Estimated Financial Loss
+                    </div>
+
+                    <div class="summary-value">
+                        ₹{{ "%.2f"|format(total_estimated_loss) }}
+                    </div>
+
+                    <div class="summary-description">
+                        Based on the latest received ingredient purchase prices
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="summary-card">
+
+                    <div class="summary-label">
+                        Waste Records
+                    </div>
+
+                    <div class="summary-value">
+                        {{ total_waste_entries }}
+                    </div>
+
+                    <div class="summary-description">
+                        Number of recorded food waste entries
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="summary-card warning-card">
+
+                    <div class="summary-label">
+                        Ingredients Without Price
+                    </div>
+
+                    <div class="summary-value">
+                        {{ unpriced_ingredient_count }}
+                    </div>
+
+                    <div class="summary-description">
+                        Ingredient waste entries excluded from the cost calculation
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- SECTION 1: MENU ITEM WASTE -->
+        <details class="content-card dropdown-card">
+
+            <summary class="dropdown-summary">
+                <span>Financial Loss by Menu Item</span>
+                <span class="badge-soft">Item-wise Analysis</span>
+            </summary>
+
+            <div class="dropdown-content">
+
+                {% if item_breakdown %}
+
+                <div class="table-responsive">
+                    <table class="table">
+
+                        <thead>
+                            <tr>
+                                <th>Menu Item</th>
+                                <th>Wasted Quantity</th>
+                                <th>Unit</th>
+                                <th>Estimated Loss</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for item in item_breakdown %}
+                            <tr>
+
+                                <td>
+                                    <strong>{{ item.item_name }}</strong>
+                                </td>
+
+                                <td>
+                                    {{ "%.3f"|format(item.wasted_quantity) }}
+                                </td>
+
+                                <td>{{ item.unit }}</td>
+
+                                <td class="cost">
+                                    ₹{{ "%.2f"|format(item.estimated_cost) }}
+                                </td>
+
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+
+                {% else %}
+
+                <div class="empty-state">
+                    <strong>No waste records found</strong>
+                    Try selecting a different date range or outlet.
+                </div>
+
+                {% endif %}
+
+            </div>
+        </details>
+
+        <!-- SECTION 2: CHART -->
+        <details class="content-card dropdown-card">
+
+            <summary class="dropdown-summary">
+                <span>Waste Cost Comparison</span>
+            </summary>
+
+            <div class="dropdown-content">
+
+                {% if item_breakdown %}
+
+                <div class="chart-container">
+                    <canvas id="wasteChart"></canvas>
+                </div>
+
+                {% else %}
+
+                <div class="empty-state">
+                    No chart data is available for the selected filters.
+                </div>
+
+                {% endif %}
+
+            </div>
+        </details>
+
+        <!-- SECTION 3: INGREDIENT BREAKDOWN -->
+        <details class="content-card dropdown-card">
+
+            <summary class="dropdown-summary">
+                <span>Ingredient-wise Waste Cost</span>
+                <span class="badge-soft">Recipe-based Calculation</span>
+            </summary>
+
+            <div class="dropdown-content">
+
+                {% if ingredient_breakdown %}
+
+                <div class="table-responsive">
+                    <table class="table">
+
+                        <thead>
+                            <tr>
+                                <th>Ingredient</th>
+                                <th>Wasted Quantity</th>
+                                <th>Unit</th>
+                                <th>Estimated Cost</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for ingredient in ingredient_breakdown %}
+                            <tr>
+
+                                <td>
+                                    <strong>{{ ingredient.ingredient_name }}</strong>
+                                </td>
+
+                                <td>
+                                    {{ "%.3f"|format(ingredient.wasted_quantity) }}
+                                </td>
+
+                                <td>{{ ingredient.unit }}</td>
+
+                                <td class="cost">
+                                    ₹{{ "%.2f"|format(ingredient.estimated_cost) }}
+                                </td>
+
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+
+                    </table>
+                </div>
+
+                {% else %}
+
+                <div class="empty-state">
+                    <strong>No ingredient breakdown available</strong>
+                    Add recipe details to your menu items to calculate ingredient waste.
+                </div>
+
+                {% endif %}
+
+            </div>
+        </details>
+
+        <!-- SECTION 4: CALCULATION INFORMATION -->
+        <details class="content-card dropdown-card">
+
+            <summary class="dropdown-summary">
+                <span>Calculation Information</span>
+            </summary>
+
+            <div class="dropdown-content">
+
+                <div class="info-note">
+
+                    <strong>How the calculator works:</strong>
+
+                    <ul class="mb-2 mt-2">
+                        <li>Wasted servings are multiplied by the recipe quantity required per serving.</li>
+                        <li>Ingredient costs use the latest received purchase price for the matching outlet.</li>
+                        <li>Ingredients without a matching received purchase price are excluded from the estimated loss.</li>
+                        <li>Quantities in different units are kept separate.</li>
+                    </ul>
+
+                    <strong>Unmapped waste records:</strong>
+                    {{ unmapped_waste_count }}
+
+                    <br>
+
+                    These records could not be connected to a complete menu item recipe and are not included in the ingredient cost calculation.
+
+                </div>
+
+            </div>
+        </details>
+
+        <footer>
+            © 2026 MessMind. Smart Food & Operations Management.
+        </footer>
+        
+    
+
+    <!-- CHART -->
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+        const chartLabels = {{ chart_labels | tojson }};
+        const chartValues = {{ chart_values | tojson }};
+
+        const chartElement = document.getElementById("wasteChart");
+
+        let wasteChart = null;
+
+        if (chartElement && chartLabels.length > 0) {
+
+            wasteChart = new Chart(chartElement, {
+                type: "bar",
+
+                data: {
+                    labels: chartLabels,
+
+                    datasets: [{
+                        label: "Estimated Waste Cost (₹)",
+                        data: chartValues,
+                        backgroundColor: "#c6a15b",
+                        borderColor: "#183d32",
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return " ₹" + context.parsed.y.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+
+                            title: {
+                                display: true,
+                                text: "Estimated Loss (₹)"
+                            }
+                        },
+
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Resize chart when its dropdown is opened
+        document.querySelectorAll(".dropdown-card").forEach(section => {
+
+            section.addEventListener("toggle", function() {
+
+                if (this.open && wasteChart) {
+
+                    requestAnimationFrame(() => {
+                        wasteChart.resize();
+                    });
+
+                }
+
+            });
+
+        });
+    </script>
+{% endblock %}

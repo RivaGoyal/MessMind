@@ -1,17 +1,9 @@
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MessMind | Edit Employee Attendance</title>
+{% block title %}Edit Employee Attendance{% endblock %}
+{% block subheading %}MessMind Management System{% endblock %}
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-
-<body>
-
+{% block content %}
 <div class="container mt-5">
 
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -31,80 +23,145 @@
 
             <h5 class="mb-4">Attendance Details</h5>
 
-            <form method="POST">
+            <form method="POST" id="editAttendanceForm" novalidate>
 
                 <div class="row">
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Employee</label>
+                        <label class="form-label" for="staff_id">
+                            Employee <span class="text-danger">*</span>
+                        </label>
 
-                        <select name="staff_id" class="form-select" required>
+                        <select name="staff_id"
+                                id="staff_id"
+                                class="form-select"
+                                required>
+
+                            <option value="">Select Employee</option>
+
                             {% for member in staff_members %}
                             <option value="{{ member.staff_id }}"
                                 {% if member.staff_id == attendance.staff_id %}selected{% endif %}>
                                 {{ member.staff_name }} - {{ member.designation }} ({{ member.outlet_name }})
                             </option>
                             {% endfor %}
+
                         </select>
+
+                        <div class="invalid-feedback">
+                            Please select an employee.
+                        </div>
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Attendance Date</label>
+                        <label class="form-label" for="attendance_date">
+                            Attendance Date <span class="text-danger">*</span>
+                        </label>
+
                         <input type="date"
                                name="attendance_date"
+                               id="attendance_date"
                                class="form-control"
                                value="{{ attendance.attendance_date }}"
                                required>
+
+                        <div class="invalid-feedback">
+                            Please select a valid attendance date. Future dates are not allowed.
+                        </div>
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Shift</label>
+                        <label class="form-label" for="shift_name">
+                            Shift <span class="text-danger">*</span>
+                        </label>
 
-                        <select name="shift_name" class="form-select" required>
+                        <select name="shift_name"
+                                id="shift_name"
+                                class="form-select"
+                                required>
+
                             {% for shift in ['GENERAL', 'MORNING', 'AFTERNOON', 'EVENING', 'NIGHT'] %}
                             <option value="{{ shift }}"
                                 {% if shift == attendance.shift_name %}selected{% endif %}>
                                 {{ shift }}
                             </option>
                             {% endfor %}
+
                         </select>
+
+                        <div class="invalid-feedback">
+                            Please select a shift.
+                        </div>
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Attendance Status</label>
+                        <label class="form-label" for="attendance_status">
+                            Attendance Status <span class="text-danger">*</span>
+                        </label>
 
-                        <select name="attendance_status" class="form-select" required>
+                        <select name="attendance_status"
+                                id="attendance_status"
+                                class="form-select"
+                                required>
+
                             {% for status in ['PRESENT', 'ABSENT', 'HALF_DAY', 'LATE', 'ON_LEAVE'] %}
                             <option value="{{ status }}"
                                 {% if status == attendance.attendance_status %}selected{% endif %}>
                                 {{ status.replace('_', ' ') }}
                             </option>
                             {% endfor %}
+
                         </select>
+
+                        <div class="invalid-feedback">
+                            Please select attendance status.
+                        </div>
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Check In</label>
+                        <label class="form-label" for="check_in">
+                            Check In
+                        </label>
+
                         <input type="time"
                                name="check_in"
+                               id="check_in"
                                class="form-control"
                                value="{{ attendance.check_in or '' }}">
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label class="form-label">Check Out</label>
+                        <label class="form-label" for="check_out">
+                            Check Out
+                        </label>
+
                         <input type="time"
                                name="check_out"
+                               id="check_out"
                                class="form-control"
                                value="{{ attendance.check_out or '' }}">
+
+                        <div class="invalid-feedback">
+                            Check-out time must be later than check-in time.
+                        </div>
                     </div>
 
                     <div class="col-md-12 mb-3">
-                        <label class="form-label">Remarks</label>
+                        <label class="form-label" for="remarks">
+                            Remarks
+                        </label>
+
                         <input type="text"
                                name="remarks"
+                               id="remarks"
                                class="form-control"
-                               value="{{ attendance.remarks or '' }}">
+                               value="{{ attendance.remarks or '' }}"
+                               maxlength="255"
+                               placeholder="Optional remarks">
+
+                        <div class="form-text">
+                            Maximum 255 characters.
+                        </div>
                     </div>
 
                 </div>
@@ -124,8 +181,84 @@
     </div>
 
 </div>
+{% endblock %}
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
 
-</body>
-</html>
+    const form = document.getElementById("editAttendanceForm");
+
+    const dateInput = document.getElementById("attendance_date");
+    const checkIn = document.getElementById("check_in");
+    const checkOut = document.getElementById("check_out");
+
+    // Get today's local date.
+    const today = new Date();
+
+    const localToday = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+    ].join("-");
+
+    // Prevent future attendance dates.
+    dateInput.max = localToday;
+
+    function validateTimes() {
+
+        checkOut.setCustomValidity("");
+
+        if (
+            checkIn.value &&
+            checkOut.value &&
+            checkOut.value <= checkIn.value
+        ) {
+            checkOut.setCustomValidity(
+                "Check-out time must be later than check-in time."
+            );
+
+            return false;
+        }
+
+        return true;
+    }
+
+    checkIn.addEventListener("change", validateTimes);
+    checkOut.addEventListener("change", validateTimes);
+
+    dateInput.addEventListener("change", function () {
+        dateInput.setCustomValidity("");
+    });
+
+    form.addEventListener("submit", function (event) {
+
+        validateTimes();
+
+        if (dateInput.value && dateInput.value > localToday) {
+            dateInput.setCustomValidity(
+                "Future attendance dates are not allowed."
+            );
+        } else {
+            dateInput.setCustomValidity("");
+        }
+
+        if (!form.checkValidity()) {
+
+            event.preventDefault();
+            event.stopPropagation();
+
+            form.classList.add("was-validated");
+
+            const firstInvalid = form.querySelector(":invalid");
+
+            if (firstInvalid) {
+                firstInvalid.focus();
+            }
+        }
+
+    });
+
+});
+</script>
+{% endblock %}

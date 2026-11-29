@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>MessMind | My Account</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+    <style>
+        body { background:#f5f6fa; font-family:'Segoe UI', Arial, sans-serif; }
+        .portal-header { background:#172b27; color:#fff; padding:18px 0; }
+        .brand-icon { width:40px; height:40px; background:#d9a441; color:#172b27; border-radius:10px;
+                      display:grid; place-items:center; font-weight:800; }
+        .card-soft { background:#fff; border:1px solid #e6ebe8; border-radius:14px; padding:20px; height:100%; }
+        .stars input { display:none; }
+        .stars { display:flex; flex-direction:row-reverse; justify-content:flex-end; gap:4px; }
+        .stars label { font-size:28px; color:#d6dbd8; cursor:pointer; }
+        .stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color:#d9a441; }
+    </style>
+</head>
+<body>
+
+<header class="portal-header mb-4">
+    <div class="container d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-3">
+            <div class="brand-icon">M</div>
+            <div><strong>MessMind</strong><small class="d-block text-white-50">Customer Portal</small></div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a href="{{ url_for('change_password') }}" class="btn btn-sm btn-outline-light">Change password</a>
+            <form method="POST" action="{{ url_for('logout') }}"><button class="btn btn-sm btn-light">Log out</button></form>
+        </div>
+    </div>
+</header>
+
+<main class="container pb-5">
+    {% with messages = get_flashed_messages() %}
+        {% for m in messages %}<div class="alert alert-success">{{ m }}</div>{% endfor %}
+    {% endwith %}
+
+    {% if profile %}
+    <h3 class="mb-1">Hello, {{ profile.customer_name }} 👋</h3>
+    <p class="text-muted">{{ profile.outlet_name }} · {{ profile.customer_type | title }} · member since {{ profile.created_at.strftime('%d %b %Y') }}</p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="card-soft"><small class="text-muted">Orders</small><h3>{{ profile.orders }}</h3></div></div>
+        <div class="col-6 col-md-3"><div class="card-soft"><small class="text-muted">Days visited</small><h3>{{ profile.visit_days }}</h3></div></div>
+        <div class="col-6 col-md-3"><div class="card-soft"><small class="text-muted">Meals attended</small><h3>{{ profile.meals_attended }}</h3></div></div>
+        <div class="col-6 col-md-3"><div class="card-soft"><small class="text-muted">Total spent</small><h3>₹{{ "%.2f"|format(profile.spend) }}</h3></div></div>
+    </div>
+    {% endif %}
+
+    <div class="card-soft mb-4">
+        <h5>🧾 My Recent Orders</h5>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Date</th><th>Items</th><th>Type</th><th>Status</th><th>Total</th><th></th></tr></thead>
+                <tbody>
+                {% for o in orders %}
+                    <tr>
+                        <td class="small">{{ o.order_datetime.strftime('%d %b %Y, %H:%M') }}</td>
+                        <td>{{ o['items'] or '—' }}</td>
+                        <td class="small">{{ o.order_type }}</td>
+                        <td><span class="badge {% if o.order_status == 'CANCELLED' %}bg-secondary{% else %}bg-success{% endif %}">{{ o.order_status }}</span></td>
+                        <td>₹{{ "%.2f"|format(o.total_amount) }}</td>
+                        <td>
+                            {% if o.has_feedback %}<span class="small text-muted">Reviewed ✓</span>
+                            {% elif o.order_status != 'CANCELLED' %}
+                            <button class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#reviewModal"
+                                    data-order-id="{{ o.order_id }}" data-order-label="{{ o['items'] }}">Review</button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="text-muted">No orders yet.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card-soft">
+                <h5>🍽️ Meals Attended</h5>
+                <table class="table table-sm">
+                    <thead><tr><th>Date</th><th>Meal</th><th>Time</th></tr></thead>
+                    <tbody>
+                    {% for m in meals %}<tr><td>{{ m.service_date }}</td><td>{{ m.meal_name }}</td><td class="small">{{ m.attendance_time.strftime('%H:%M') if m.attendance_time else '' }}</td></tr>
+                    {% else %}<tr><td colspan="3" class="text-muted">No meals recorded.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card-soft">
+                <h5>💬 My Feedback</h5>
+                <table class="table table-sm">
+                    <thead><tr><th>Date</th><th>Item</th><th>Rating</th><th>Comment</th></tr></thead>
+                    <tbody>
+                    {% for f in feedback %}<tr><td class="small">{{ f.feedback_date.strftime('%d %b %Y') }}</td><td>{{ f.item_name or '—' }}</td>
+                        <td style="color:#d9a441;">{{ '★' * f.rating }}</td><td class="small">{{ f.comments or '' }}</td></tr>
+                    {% else %}<tr><td colspan="4" class="text-muted">No feedback given yet.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div class="modal fade" id="reviewModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" method="POST" action="{{ url_for('customer_portal_feedback') }}">
+            <div class="modal-header"><h5 class="modal-title">Review your order</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <input type="hidden" name="order_id" id="reviewOrderId">
+                <p class="small text-muted" id="reviewOrderLabel"></p>
+                <div class="stars mb-3">
+                    {% for i in [5, 4, 3, 2, 1] %}
+                    <input type="radio" id="pstar{{ i }}" name="rating" value="{{ i }}" required>
+                    <label for="pstar{{ i }}">★</label>
+                    {% endfor %}
+                </div>
+                <textarea name="comments" class="form-control" rows="3" maxlength="1000" placeholder="Tell us about taste, quantity, temperature, service..."></textarea>
+            </div>
+            <div class="modal-footer"><button class="btn btn-success">Submit review</button></div>
+        </form>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/messmind.js') }}"></script>
+<script>
+    document.getElementById('reviewModal').addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+        document.getElementById('reviewOrderId').value = button.getAttribute('data-order-id');
+        document.getElementById('reviewOrderLabel').textContent = button.getAttribute('data-order-label');
+    });
+</script>
+</body>
+</html>

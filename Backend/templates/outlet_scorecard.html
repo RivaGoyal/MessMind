@@ -1,0 +1,111 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import filter_bar, value_or_dash, score_bar, export_buttons with context %}
+
+{% block title %}Outlet Performance Scorecard{% endblock %}
+{% block heading %}📋 Outlet Performance Scorecard{% endblock %}
+{% block subheading %}Compare outlets on revenue, orders, waste, inventory and operations.{% endblock %}
+
+{% block content %}
+
+{{ filter_bar('outlet_performance_scorecard', none, none, start_date, end_date, today) }}
+
+<div class="insight-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h5 class="mb-0">🏅 Outlet Ranking</h5>{{ export_buttons('outlet-scorecard', start_date, end_date) }}</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Rank</th>
+                    <th>Outlet</th>
+                    <th>Overall</th>
+                    <th>Revenue</th>
+                    <th>Orders</th>
+                    <th>Avg Order</th>
+                    <th>Cancelled</th>
+                    <th>Waste %</th>
+                    <th>Low Stock</th>
+                    <th>Rating</th>
+                    <th>Staff Attendance</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for m in metrics %}
+                <tr>
+                    <td class="fs-5 fw-bold">{{ ('#' ~ m.rank) if m.rank else '—' }}</td>
+                    <td><strong>{{ m.outlet_name }}</strong><small class="text-muted d-block">{{ m.city or '' }}</small></td>
+                    <td>
+                        {% if m.overall is not none %}
+                        <span class="fs-5 fw-bold">{{ m.overall }}</span>
+                        <span class="badge bg-{{ grade_color(m.grade) }}">{{ m.grade }}</span>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>₹{{ "%.2f"|format(m.revenue or 0) }}</td>
+                    <td>{{ m.orders or 0 }}</td>
+                    <td>₹{{ "%.2f"|format(m.aov or 0) }}</td>
+                    <td>{{ m.cancelled or 0 }} <small class="text-muted">({{ m.cancel_rate or 0 }}%)</small></td>
+                    <td>{{ value_or_dash(m.waste.percentage if m.waste else none, '%') }}</td>
+                    <td>{{ m.low_stock or 0 }} / {{ m.ingredients or 0 }}</td>
+                    <td>{{ value_or_dash(m.rating, ' ★') }} <small class="text-muted">({{ m.reviews or 0 }})</small></td>
+                    <td>{{ value_or_dash(m.attendance_rate, '%') }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-3">
+{% for m in metrics %}
+    <div class="col-lg-6">
+        <div class="insight-card h-100">
+            <div class="d-flex justify-content-between">
+                <h5>{{ m.outlet_name }}</h5>
+                {% if m.overall is not none %}<span class="badge bg-{{ grade_color(m.grade) }} align-self-start fs-6">{{ m.overall }}</span>{% endif %}
+            </div>
+            {% for c in m.components %}
+            <div class="row align-items-center mb-2">
+                <div class="col-5 small">{{ c.label }} <span class="text-muted">({{ c.weight }}%)</span></div>
+                <div class="col-7">{{ score_bar(c.value) }}</div>
+            </div>
+            {% endfor %}
+            {% if m.strength %}
+            <div class="small mt-3">
+                <span class="text-success">▲ Strength: {{ m.strength }}</span> &nbsp;·&nbsp;
+                <span class="text-danger">▼ Focus area: {{ m.focus }}</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+{% endfor %}
+</div>
+
+<div class="insight-card">
+    <h5>📊 Component Comparison</h5>
+    <canvas id="scoreChart" height="100"></canvas>
+</div>
+
+<div class="alert alert-info">
+    <strong>Scoring:</strong> each component is scaled to 0–100.
+    Revenue and orders are relative to the best outlet in the period. Fulfilment = 100 − cancellation rate.
+    Waste uses the Waste Reduction Score, inventory health = % of ingredients above reorder level,
+    satisfaction = average rating ÷ 5, and staff attendance counts present and late as attended and half-days as 0.5.
+    Components without data are left out and the remaining weights are re-balanced.
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+    const outletsData = {{ metrics|map(attribute='outlet_name')|list|tojson }};
+    const components = {{ metrics|map(attribute='components')|list|tojson }};
+    const palette = ['#176b52', '#d9a441', '#3b82f6', '#dc3545', '#6f42c1', '#20c997', '#fd7e14'];
+    const labels = components.length ? components[0].map(c => c.label) : [];
+    new Chart(document.getElementById('scoreChart'), {
+        type: 'bar',
+        data: { labels: labels,
+                datasets: outletsData.map((name, i) => ({ label: name, data: components[i].map(c => c.value), backgroundColor: palette[i % palette.length] })) },
+        options: { plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, max: 100 } } }
+    });
+</script>
+{% endblock %}

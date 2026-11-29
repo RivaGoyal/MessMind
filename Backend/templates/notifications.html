@@ -1,0 +1,105 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import kpi, severity_badge with context %}
+
+{% block title %}Notification Center{% endblock %}
+{% block heading %}🔔 Live Notification Center{% endblock %}
+{% block subheading %}Persistent operational alerts with read / unread status and history.{% endblock %}
+
+{% block content %}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">{{ kpi("Unread", total_unread, none, "danger" if total_unread else "success") }}</div>
+    <div class="col-md-3">{{ kpi("Total in History", total) }}</div>
+    <div class="col-md-6">
+        <div class="kpi-card d-flex align-items-center gap-2 flex-wrap">
+            <form method="POST" action="{{ url_for('mark_all_notifications') }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button class="btn btn-success" {% if not total_unread %}disabled{% endif %}>✓ Mark all as read</button>
+            </form>
+            <form method="POST" action="{{ url_for('mark_all_notifications') }}"
+                  onsubmit="return confirm('Delete all READ notifications from history? This cannot be undone.');">
+                <input type="hidden" name="action" value="clear_read">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button class="btn btn-outline-danger">Clear read history</button>
+            </form>
+            <small class="text-muted">New alerts are checked automatically every minute.</small>
+        </div>
+    </div>
+</div>
+
+<form method="GET" action="{{ url_for('notifications') }}" class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Status</label>
+            <select name="status" class="form-select">
+                <option value="all" {% if status == 'all' %}selected{% endif %}>All</option>
+                <option value="unread" {% if status == 'unread' %}selected{% endif %}>Unread</option>
+                <option value="read" {% if status == 'read' %}selected{% endif %}>Read</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Category</label>
+            <select name="category" class="form-select">
+                <option value="">All categories</option>
+                {% for c in categories %}
+                <option value="{{ c }}" {% if category == c %}selected{% endif %}>
+                    {{ c.title() }}{% if counts.get(c) %} ({{ counts[c].unread }} unread){% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Severity</label>
+            <select name="severity" class="form-select">
+                <option value="">All</option>
+                {% for s in ['CRITICAL', 'WARNING', 'INFO'] %}<option value="{{ s }}" {% if severity == s %}selected{% endif %}>{{ s.title() }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-auto">
+            <button class="btn btn-success">Filter</button>
+            <a href="{{ url_for('notifications') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+
+<div class="insight-card">
+    {% for n in items %}
+    <div class="d-flex flex-wrap flex-sm-nowrap gap-3 align-items-start py-3 {% if not loop.last %}border-bottom{% endif %}"
+         style="{% if not n.is_read %}background:#f6fbf8; margin:0 calc(-1 * var(--card-pad, 22px)); padding-left:var(--card-pad, 22px) !important; padding-right:var(--card-pad, 22px) !important; border-left:4px solid #176b52;{% endif %}">
+        <div class="pt-1">{{ severity_badge(n.severity) }}</div>
+        <div class="flex-grow-1" style="min-width:0; flex-basis:200px;">
+            <div class="d-flex justify-content-between flex-wrap gap-2">
+                <strong>{% if not n.is_read %}● {% endif %}{{ n.title }}</strong>
+                <small class="text-muted">{{ n.created_at.strftime('%Y-%m-%d %H:%M') if n.created_at else '' }}</small>
+            </div>
+            <div class="small text-muted mb-1">{{ n.category.title() }}{% if n.outlet_name %} · {{ n.outlet_name }}{% endif %}
+                {% if n.is_read and n.read_at %} · read {{ n.read_at.strftime('%Y-%m-%d %H:%M') }}{% endif %}</div>
+            <div>{{ n.message }}</div>
+        </div>
+        <div class="d-flex gap-1 flex-shrink-0">
+            {% if n.link %}<a href="{{ url_for('open_notification', notification_id=n.notification_id) }}" class="btn btn-sm btn-outline-success">Open</a>{% endif %}
+            <form method="POST" action="{{ url_for('mark_notification', notification_id=n.notification_id) }}">
+                <input type="hidden" name="action" value="{{ 'unread' if n.is_read else 'read' }}">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button class="btn btn-sm btn-outline-secondary">{{ 'Mark unread' if n.is_read else 'Mark read' }}</button>
+            </form>
+            <form method="POST" action="{{ url_for('mark_notification', notification_id=n.notification_id) }}"
+                  onsubmit="return confirm('Delete this notification?');">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <button class="btn btn-sm btn-outline-danger" title="Delete">✕</button>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <p class="text-center text-muted py-4 mb-0">No notifications match this filter. ✅</p>
+    {% endfor %}
+</div>
+
+<div class="alert alert-info">
+    Notifications are generated from live data: low or zero stock, sessions with 30%+ waste, absent staff,
+    1–2 star feedback, purchases pending for over 7 days, today's sessions without a menu, and unusual activity.
+    Each alert is stored once (no duplicates) and stays in history until you clear it.
+</div>
+
+{% endblock %}

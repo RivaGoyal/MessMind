@@ -1,0 +1,131 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import filter_bar, kpi, value_or_dash, export_buttons with context %}
+
+{% block title %}Purchase Spending Analytics{% endblock %}
+{% block heading %}💳 Purchase Spending Analytics{% endblock %}
+{% block subheading %}Track ingredient purchasing expenses and spending patterns.{% endblock %}
+
+{% block content %}
+
+{{ filter_bar('purchase_spending_analytics', outlets, selected_outlet, start_date, end_date, today) }}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">{{ kpi("Total Spend (Received)", "₹%.2f"|format(summary.spend), start_date ~ " to " ~ end_date, "success") }}</div>
+    <div class="col-md-3">{{ kpi("Purchases Received", summary.purchases) }}</div>
+    <div class="col-md-3">{{ kpi("Average Purchase", "₹%.2f"|format(summary.average)) }}</div>
+    <div class="col-md-3">
+        {% if summary.change is none %}
+            {{ kpi("vs Previous Period", "—", "No purchases in previous period") }}
+        {% else %}
+            {{ kpi("vs Previous Period", ("+" if summary.change > 0 else "") ~ summary.change ~ "%", "Previous: ₹%.2f"|format(summary.previous), "danger" if summary.change > 0 else "success") }}
+        {% endif %}
+    </div>
+</div>
+
+<div class="insight-card">
+    <h5>💡 Spending Insights</h5>
+    {% for i in insights %}<div class="alert alert-light border py-2 mb-2">💡 {{ i }}</div>{% endfor %}
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="insight-card h-100">
+            <h5>📈 Spending Trend ({{ trend_unit }})</h5>
+            {% if trend_labels %}<canvas id="trendChart" height="120"></canvas>
+            {% else %}<p class="text-muted">No received purchases in this period.</p>{% endif %}
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="insight-card h-100">
+            <h5>📌 Purchase Status</h5>
+            <table class="table table-sm">
+                <thead><tr><th>Status</th><th>Count</th><th>Amount</th></tr></thead>
+                <tbody>
+                {% for s in status_breakdown %}
+                    <tr><td>{{ s.status }}</td><td>{{ s.count }}</td><td>₹{{ "%.2f"|format(s.amount) }}</td></tr>
+                {% else %}
+                    <tr><td colspan="3" class="text-muted">No purchases.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-lg-6">
+        <div class="insight-card h-100">
+            <h5>🤝 Spend by Supplier</h5>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Supplier</th><th>Orders</th><th>Amount</th><th>Share</th></tr></thead>
+                <tbody>
+                {% for s in by_supplier %}
+                    <tr><td>{{ s.name }}</td><td>{{ s.count }}</td><td>₹{{ "%.2f"|format(s.amount) }}</td>
+                        <td><div class="progress"><div class="progress-bar bg-success" style="width: {{ s.share }}%"></div></div><small>{{ s.share }}%</small></td></tr>
+                {% else %}<tr><td colspan="4" class="text-muted">No data.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="insight-card h-100">
+            <h5>🏬 Spend by Outlet</h5>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Outlet</th><th>Orders</th><th>Amount</th><th>Share</th></tr></thead>
+                <tbody>
+                {% for s in by_outlet %}
+                    <tr><td>{{ s.name }}</td><td>{{ s.count }}</td><td>₹{{ "%.2f"|format(s.amount) }}</td>
+                        <td><div class="progress"><div class="progress-bar bg-warning" style="width: {{ s.share }}%"></div></div><small>{{ s.share }}%</small></td></tr>
+                {% else %}<tr><td colspan="4" class="text-muted">No data.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="insight-card mt-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h5 class="mb-0">🥕 Spend by Ingredient</h5>{{ export_buttons('purchase-lines', start_date, end_date, outlet=selected_outlet) }}</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr><th>Ingredient</th><th>Outlet</th><th>Quantity</th><th>Amount</th><th>Share</th><th>Avg Price</th><th>Min – Max</th><th>Price Change</th></tr>
+            </thead>
+            <tbody>
+            {% for r in ingredient_rows %}
+                <tr>
+                    <td><strong>{{ r.ingredient_name }}</strong></td>
+                    <td>{{ r.outlet_name }}</td>
+                    <td>{{ r.quantity }} {{ r.unit }}</td>
+                    <td>₹{{ "%.2f"|format(r.amount) }}</td>
+                    <td>{{ r.share }}%</td>
+                    <td>₹{{ "%.2f"|format(r.avg_price) }}</td>
+                    <td>₹{{ "%.2f"|format(r.min_price) }} – ₹{{ "%.2f"|format(r.max_price) }}</td>
+                    <td>
+                        {% if r.price_change is none %}—
+                        {% else %}<span class="{% if r.price_change >= 10 %}text-danger fw-semibold{% elif r.price_change < 0 %}text-success{% endif %}">{{ '+' if r.price_change > 0 }}{{ r.price_change }}%</span>{% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="8" class="text-center text-muted py-4">No received purchases in this period.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <small class="muted-note">Price change compares the first and last purchase price in the period.</small>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% if trend_labels %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+    new Chart(document.getElementById('trendChart'), {
+        type: 'bar',
+        data: { labels: {{ trend_labels|tojson }},
+                datasets: [{ label: 'Spend (₹)', data: {{ trend_values|tojson }}, backgroundColor: '#176b52' }] },
+        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Profile{% endblock %}
+{% block heading %}Profile{% endblock %}
+
+{% block content %}
+<div class="pm-card text-center">
+    <div class="pm-avatar lg" style="margin:4px auto 10px;">{{ (profile.customer_name or '?')[:1]|upper }}</div>
+    <div style="font-weight:800;font-size:20px;">{{ profile.customer_name }}</div>
+    <div class="pm-muted pm-small">📱 {{ profile.phone or '—' }}{% if profile.email %} · ✉️ {{ profile.email }}{% endif %}</div>
+    <div class="mt-2"><span class="pm-pill completed">📍 {{ profile.outlet_name }}</span></div>
+</div>
+
+<div class="pm-card">
+    <div class="pm-stats">
+        <div class="pm-stat"><div class="v">{{ (stats.total_orders or 0)|int }}</div><div class="l">Orders</div></div>
+        <div class="pm-stat"><div class="v">{{ stats.total_spent|rupees }}</div><div class="l">Spent</div></div>
+        <div class="pm-stat"><div class="v">{{ (stats.reviews_given or 0)|int }}</div><div class="l">Reviews</div></div>
+    </div>
+    {% if stats.favourite_item %}
+    <div class="text-center pm-small pm-muted mt-3">Favourite dish: <b style="color:var(--pm-ink);">❤️ {{ stats.favourite_item }}</b></div>
+    {% endif %}
+</div>
+
+<div class="pm-card" style="padding:4px 16px;">
+    <a class="pm-list-row" href="{{ url_for('portal_orders') }}"><span class="ic">🧾</span><span class="tx">My orders</span><span class="chev">›</span></a>
+    <a class="pm-list-row" href="{{ url_for('portal_reviews') }}"><span class="ic">⭐</span><span class="tx">My reviews</span><span class="chev">›</span></a>
+    <button class="pm-list-row pm-install" type="button" data-install><span class="ic">📲</span><span class="tx">Install the app</span><span class="chev">›</span></button>
+    <a class="pm-list-row" href="{{ url_for('change_password') }}"><span class="ic">🔑</span><span class="tx">Change password</span><span class="chev">›</span></a>
+</div>
+
+<div class="pm-card pm-install-ios">
+    <b>📲 Add MessMind to your home screen</b>
+    <div class="pm-small pm-muted mt-1">In Safari tap <b>Share</b>, then <b>Add to Home Screen</b>.</div>
+</div>
+
+<form method="POST" action="{{ url_for('logout') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="pm-btn danger">Sign out</button>
+</form>
+<p class="pm-tiny pm-muted text-center mt-3">MessMind customer app · payments are in demo mode</p>
+{% endblock %}

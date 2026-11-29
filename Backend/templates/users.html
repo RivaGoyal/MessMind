@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Users & Roles{% endblock %}
+{% block heading %}🔐 Users & Roles{% endblock %}
+{% block subheading %}Manage who can sign in and what each person can do.{% endblock %}
+
+{% block content %}
+
+{% if new_password %}
+<div class="alert alert-warning">
+    Temporary password for <strong>{{ new_password.username }}</strong>:
+    <code class="fs-6">{{ new_password.password }}</code>
+    — share it securely. It is shown only once and must be changed at the next sign-in.
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="kpi-card"><small>👑 Admin</small><p class="small mb-0 mt-2">Everything, including users, audit log and organization changes.</p></div></div>
+    <div class="col-md-3"><div class="kpi-card"><small>📋 Manager</small><p class="small mb-0 mt-2">All operations, analytics and exports. No user management or audit log.</p></div></div>
+    <div class="col-md-3"><div class="kpi-card"><small>🧑‍🍳 Staff</small><p class="small mb-0 mt-2">Daily work: orders, attendance, sessions, checklist, notifications.</p></div></div>
+    <div class="col-md-3"><div class="kpi-card"><small>🙋 Customer</small><p class="small mb-0 mt-2">Customer portal only: own orders, meals and feedback.</p></div></div>
+</div>
+
+{% if pending %}
+<div class="insight-card" style="border-left:4px solid #d9a441;">
+    <h5>⏳ Waiting for Approval <span class="badge bg-warning text-dark ms-1">{{ pending|length }}</span></h5>
+    <p class="text-muted small">These people created their own account and password. Approve to let them sign in, or reject to remove the request.</p>
+    <div class="table-responsive">
+    <table class="table align-middle mb-0">
+        <thead><tr><th>Name</th><th>Username</th><th>Outlet</th><th>Requested</th><th>Role</th><th class="text-end">Decision</th></tr></thead>
+        <tbody>
+        {% for p in pending %}
+        <tr>
+            <td><strong>{{ p.full_name }}</strong></td>
+            <td><code>{{ p.username }}</code></td>
+            <td>{{ p.outlet_name or '—' }}</td>
+            <td class="small text-muted">{{ p.created_at.strftime('%d %b %Y, %H:%M') if p.created_at else '' }}</td>
+            <td colspan="2">
+                <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center">
+                    <form method="POST" action="{{ url_for('approve_user', user_id=p.user_id) }}" class="d-flex gap-2 align-items-center">
+                        {% if p.role == 'CUSTOMER' %}
+                            <span class="badge bg-secondary">Customer</span>
+                        {% else %}
+                            <select name="role" class="form-select form-select-sm" style="width:auto;">
+                                {% for r in ['STAFF', 'MANAGER', 'ADMIN'] %}
+                                <option value="{{ r }}" {% if r == p.role %}selected{% endif %}>{{ r.title() }}</option>
+                                {% endfor %}
+                            </select>
+                        {% endif %}
+                        <button class="btn btn-sm btn-success">Approve</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('reject_user', user_id=p.user_id) }}"
+                          onsubmit="return confirm('Reject this sign-up request?');">
+                        <button class="btn btn-sm btn-outline-danger">Reject</button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="insight-card">
+    <h5>➕ Add a User</h5>
+    <p class="text-muted small mb-3">Tip: people can also sign up themselves and choose their own password
+        (staff: <code>{{ url_for('register') }}</code>, customers: <code>{{ url_for('portal_register') }}</code>) - their requests appear above for approval.</p>
+    <form method="POST" action="{{ url_for('add_user') }}" class="row g-3 align-items-end" id="addUserForm">
+        <div class="col-md-2">
+            <label class="form-label">Role *</label>
+            <select name="role" class="form-select" id="roleSelect" required>
+                {% for r in roles %}<option value="{{ r }}">{{ r.title() }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3 staff-field">
+            <label class="form-label">Full name *</label>
+            <input type="text" name="full_name" class="form-control" maxlength="150">
+        </div>
+        <div class="col-md-2 staff-field">
+            <label class="form-label">Username *</label>
+            <input type="text" name="username" class="form-control" maxlength="50" pattern="[A-Za-z0-9._\-]{3,50}">
+        </div>
+        <div class="col-md-2 staff-field">
+            <label class="form-label">Outlet</label>
+            <select name="outlet_id" class="form-select">
+                <option value="">All outlets</option>
+                {% for o in outlets %}<option value="{{ o.outlet_id }}">{{ o.outlet_name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-5 customer-field d-none">
+            <label class="form-label">Customer *</label>
+            <select name="customer_id" class="form-select">
+                <option value="">Select customer</option>
+                {% for c in customers %}<option value="{{ c.customer_id }}">{{ c.customer_name }} · {{ c.phone or 'no phone' }} · {{ c.outlet_name }}</option>{% endfor %}
+            </select>
+            <small class="text-muted">The customer signs in with their phone number.</small>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Temporary password *</label>
+            <input type="text" name="password" class="form-control" minlength="8" maxlength="128" required>
+        </div>
+        <div class="col-md-1"><button class="btn btn-success w-100">Add</button></div>
+        <div class="col-12"><small class="text-muted">Password: {{ password_rule }}. The user must change it at first sign-in.</small></div>
+    </form>
+</div>
+
+<div class="insight-card">
+    <h5>👥 Accounts</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr><th>User</th><th>Role</th><th>Outlet / Customer</th><th>Status</th><th>Last sign-in</th><th>Created</th><th></th></tr>
+            </thead>
+            <tbody>
+            {% for u in users %}
+                <tr class="{% if not u.is_active %}text-muted{% endif %}">
+                    <td><strong>{{ u.username }}</strong><small class="d-block text-muted">{{ u.full_name }}</small></td>
+                    <td><span class="badge {% if u.role == 'ADMIN' %}bg-dark{% elif u.role == 'MANAGER' %}bg-primary{% elif u.role == 'STAFF' %}bg-success{% else %}bg-info text-dark{% endif %}">{{ u.role }}</span></td>
+                    <td>{{ u.customer_name or u.outlet_name or 'All outlets' }}</td>
+                    <td>
+                        {% if u.is_active %}<span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
+                        {% else %}<span class="badge bg-secondary">Disabled</span>{% endif %}
+                        {% if u.must_change_password %}<span class="badge bg-warning text-dark">Must change password</span>{% endif %}
+                    </td>
+                    <td class="small">{{ u.last_login or 'Never' }}</td>
+                    <td class="small">{{ u.created_at.strftime('%Y-%m-%d') if u.created_at else '' }}</td>
+                    <td class="text-end">
+                        {% if u.user_id != current_user.user_id %}
+                        <form method="POST" action="{{ url_for('reset_user_password', user_id=u.user_id) }}" class="d-inline"
+                              onsubmit="return confirm('Reset the password for {{ u.username }}?');">
+                            <button class="btn btn-sm btn-outline-secondary">Reset password</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('toggle_user', user_id=u.user_id) }}" class="d-inline">
+                            <button class="btn btn-sm {{ 'btn-outline-danger' if u.is_active else 'btn-outline-success' }}">
+                                {{ 'Disable' if u.is_active else 'Enable' }}</button>
+                        </form>
+                        {% else %}<span class="small text-muted">You</span>{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="insight-card">
+    <h5>🛡️ Recent Sign-in Attempts</h5>
+    <table class="table table-sm">
+        <thead><tr><th>Time</th><th>Username</th><th>IP address</th><th>Result</th></tr></thead>
+        <tbody>
+        {% for a in attempts %}
+            <tr><td class="small">{{ a.attempted_at }}</td><td>{{ a.username }}</td><td class="small">{{ a.ip_address or '' }}</td>
+                <td>{% if a.was_successful %}<span class="text-success">Success</span>{% else %}<span class="text-danger">Failed</span>{% endif %}</td></tr>
+        {% else %}<tr><td colspan="4" class="text-muted">No sign-in attempts recorded yet.</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const roleSelect = document.getElementById('roleSelect');
+    function syncRole() {
+        const isCustomer = roleSelect.value === 'CUSTOMER';
+        document.querySelectorAll('.staff-field').forEach(el => el.classList.toggle('d-none', isCustomer));
+        document.querySelectorAll('.customer-field').forEach(el => el.classList.toggle('d-none', !isCustomer));
+    }
+    roleSelect.addEventListener('change', syncRole);
+    syncRole();
+</script>
+{% endblock %}

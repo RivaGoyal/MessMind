@@ -1,0 +1,77 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import kpi, severity_badge, export_buttons with context %}
+
+{% block title %}Unusual Activity Detector{% endblock %}
+{% block heading %}🚨 Unusual Activity Detector{% endblock %}
+{% block subheading %}Unusual order volumes, waste quantities and inventory changes.{% endblock %}
+
+{% block content %}
+
+<form method="GET" action="{{ url_for('unusual_activity_detector') }}" class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Check the last (days)</label>
+            <input type="number" name="recent_days" class="form-control" value="{{ recent_days }}" min="1" max="60">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Sensitivity (z-score)</label>
+            <select name="threshold" class="form-select">
+                {% for t, label in [(2.0, '2.0 - more alerts'), (2.5, '2.5 - balanced'), (3.0, '3.0 - fewer alerts')] %}
+                <option value="{{ t }}" {% if threshold == t %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-auto">
+            <button class="btn btn-success">Scan</button>
+            <a href="{{ url_for('notifications') }}" class="btn btn-outline-secondary">Notification Center</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">{{ kpi("Unusual Events", summary.total, "Last " ~ recent_days ~ " days") }}</div>
+    <div class="col-md-3">{{ kpi("Critical", summary.critical, none, "danger") }}</div>
+    <div class="col-md-3">{{ kpi("Warnings", summary.warning, none, "warning") }}</div>
+    <div class="col-md-3">{{ kpi("Information", summary.info, none, "primary") }}</div>
+</div>
+
+{% if types %}
+<div class="mb-3">
+    {% for t, n in types.items() %}<span class="badge bg-light text-dark border me-1 p-2">{{ t }}: {{ n }}</span>{% endfor %}
+</div>
+{% endif %}
+
+<div class="insight-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h5 class="mb-0">🔎 Detected Events</h5>{{ export_buttons('unusual-activity') }}</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr><th>Severity</th><th>Date</th><th>Type</th><th>Outlet</th><th>What happened</th><th>Details</th><th></th></tr>
+            </thead>
+            <tbody>
+            {% for a in anomalies %}
+                <tr>
+                    <td>{{ severity_badge(a.severity) }}</td>
+                    <td>{{ a.date }}</td>
+                    <td>{{ a.type }}</td>
+                    <td>{{ a.outlet_name }}</td>
+                    <td><strong>{{ a.title }}</strong></td>
+                    <td class="small">{{ a.detail }}</td>
+                    <td><a href="{{ a.link }}" class="btn btn-sm btn-outline-secondary">Review</a></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">No unusual activity detected. Operations look normal. ✅</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    <strong>How detection works:</strong> each recent day is compared with the previous 60 days for the same outlet.
+    A day is unusual when its value is more than the chosen number of standard deviations (z-score) from normal.
+    Checks: daily orders and revenue, cancellation spikes, waste entries of 50%+ or far above an item's normal waste,
+    purchases 3× larger than usual, unit prices 30%+ above the typical price, ingredient usage spikes, and stock at zero.
+</div>
+
+{% endblock %}

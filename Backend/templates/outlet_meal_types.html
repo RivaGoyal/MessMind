@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block title %}Meal Types{% endblock %}
+{% block heading %}Meal Types{% endblock %}
+{% block subheading %}Manage meal types for this outlet{% endblock %}
+
+{% block content %}
+    
+
+        
+
+
+        <!-- OUTLET INFORMATION -->
+        <section class="welcome-section">
+
+            <div>
+                <p class="eyebrow">OUTLET MANAGEMENT</p>
+                <h2>{{ outlet.outlet_name }}</h2>
+                <p>Manage meal types registered for this outlet.</p>
+            </div>
+
+            <div class="welcome-symbol">🍽️</div>
+
+        </section>
+
+
+        <div class="mb-3">
+            <a href="{{ url_for('outlets') }}" class="btn btn-outline-secondary">
+                ← Back to Outlets
+            </a>
+        </div>
+
+
+        <!-- MEAL TYPE MANAGEMENT -->
+        <section class="content-card">
+
+            <div class="section-heading">
+
+                <div>
+                    <h4>Meal Types</h4>
+                    <p>Total meal types: {{ meal_types|length }}</p>
+                </div>
+
+                <button class="btn btn-success"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#addMealTypeForm">
+
+                    + Add Meal Type
+
+                </button>
+
+            </div>
+
+
+            <!-- ADD MEAL TYPE FORM -->
+            <div class="collapse mt-4" id="addMealTypeForm">
+
+                <div class="card card-body">
+
+                    <h5>Add Meal Type</h5>
+
+                    <form action="{{ url_for('add_outlet_meal_type', outlet_id=outlet.outlet_id) }}"
+                          method="POST">
+
+                        <div class="row g-3">
+
+                            <div class="col-md-5">
+
+                                <label class="form-label">
+                                    Meal Type Name *
+                                </label>
+
+                                <input type="text"
+                                       name="meal_name"
+                                       class="form-control"
+                                       maxlength="50"
+                                       placeholder="Breakfast, Lunch, Dinner"
+                                       required>
+
+                            </div>
+
+
+                            <div class="col-md-7">
+
+                                <label class="form-label">
+                                    Description
+                                </label>
+
+                                <input type="text"
+                                       name="description"
+                                       class="form-control"
+                                       maxlength="255"
+                                       placeholder="Optional description">
+
+                            </div>
+
+                        </div>
+
+                        <button type="submit" class="btn btn-success mt-3">
+                            Save Meal Type
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+
+            <!-- EXISTING MEAL TYPES TABLE -->
+            <div class="table-responsive mt-4">
+
+                <table class="table table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Meal Type</th>
+                            <th>Description</th>
+                            <th>Linked Sessions</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+
+                    <tbody>
+
+                    {% for meal in meal_types %}
+
+                        <tr>
+
+                            <td>
+                                {{ meal.meal_type_id }}
+                            </td>
+
+
+                            <!-- MEAL TYPE NAME -->
+                            <td style="min-width: 180px;">
+
+                                <input type="text"
+                                       id="meal_name_{{ meal.meal_type_id }}"
+                                       class="form-control"
+                                       maxlength="50"
+                                       value="{{ meal.meal_name }}"
+                                       required>
+
+                            </td>
+
+
+                            <!-- DESCRIPTION -->
+                            <td style="min-width: 220px;">
+
+                                <input type="text"
+                                       id="description_{{ meal.meal_type_id }}"
+                                       class="form-control"
+                                       maxlength="255"
+                                       value="{{ meal.description or '' }}">
+
+                            </td>
+
+
+                            <!-- LINKED SESSIONS -->
+                            <td>
+
+                                <span class="badge text-bg-light">
+                                    {{ meal.session_count }}
+                                </span>
+
+                            </td>
+
+
+                            <!-- ACTIONS -->
+                            <td>
+
+                                <div class="d-flex gap-2 flex-wrap">
+
+                                    <!-- SAVE BUTTON -->
+                                    <button type="button"
+                                            class="btn btn-sm btn-primary"
+                                            onclick="updateMealType(
+                                                {{ meal.meal_type_id }},
+                                                {{ outlet.outlet_id }}
+                                            )">
+
+                                        Save
+
+                                    </button>
+
+
+                                    <!-- DELETE BUTTON -->
+                                    <form action="{{ url_for('delete_outlet_meal_type', outlet_id=outlet.outlet_id, meal_type_id=meal.meal_type_id) }}"
+                                          method="POST"
+                                          class="m-0"
+                                          onsubmit="return confirm('Are you sure you want to delete this meal type? This action cannot be undone.');">
+
+                                        <button type="submit"
+                                                class="btn btn-sm btn-danger"
+                                                {% if meal.session_count > 0 %}
+                                                disabled
+                                                title="This meal type is linked to existing sessions"
+                                                {% endif %}>
+
+                                            Delete
+
+                                        </button>
+
+                                    </form>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+
+                    {% else %}
+
+                        <tr>
+
+                            <td colspan="5"
+                                class="text-center text-muted py-4">
+
+                                No meal types added for this outlet yet.
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <footer>
+            © 2026 MessMind. Smart Food Service Management.
+        </footer>
+
+    
+
+
+
+
+<!-- JAVASCRIPT -->
+{% endblock %}
+
+{% block scripts %}
+<script>
+
+async function updateMealType(mealTypeId, outletId) {
+
+    const mealName = document.getElementById(
+        "meal_name_" + mealTypeId
+    ).value.trim();
+
+    const description = document.getElementById(
+        "description_" + mealTypeId
+    ).value.trim();
+
+    if (!mealName) {
+        alert("Please enter a meal type name.");
+        return;
+    }
+
+    if (mealName.length > 50) {
+        alert("Meal type name cannot exceed 50 characters.");
+        return;
+    }
+
+    if (description.length > 255) {
+        alert("Description cannot exceed 255 characters.");
+        return;
+    }
+
+    const formData = new FormData();
+
+    formData.append("meal_name", mealName);
+    formData.append("description", description);
+
+    try {
+
+        const response = await fetch(
+            `/outlets/${outletId}/meal-types/edit/${mealTypeId}`,
+            {
+                method: "POST",
+                body: formData
+            }
+        );
+
+        if (response.redirected) {
+            window.location.href = response.url;
+            return;
+        }
+
+        if (!response.ok) {
+            alert("Unable to update meal type. Please try again.");
+            return;
+        }
+
+        alert("Meal type updated successfully!");
+
+        window.location.reload();
+
+    } catch (error) {
+
+        console.error("Update Error:", error);
+
+        alert("Something went wrong while updating the meal type.");
+
+    }
+
+}
+
+</script>
+{% endblock %}

@@ -1,70 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MessMind | Organizations</title>
+{% extends "base.html" %}
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
-  </head>
+{% block title %}Organizations{% endblock %}
+{% block heading %}Organizations{% endblock %}
+{% block subheading %}Manage registered food service organizations{% endblock %}
 
-  <body>
-    <div class="app-container">
-      <aside class="sidebar">
-        <div class="brand">
-          <div class="brand-icon">M</div>
-          <div>
-            <h4>MessMind</h4>
-            <small>Management System</small>
-          </div>
-        </div>
-
-        <p class="menu-heading">MAIN MENU</p>
-
-        <a href="{{ url_for('home') }}" class="nav-link">▦ &nbsp; Dashboard</a>
-        <a href="{{ url_for('organizations') }}" class="nav-link active">▤ &nbsp; Organizations</a>
-        <a href="{{ url_for('outlets') }}" class="nav-link">⌂ &nbsp; Outlets</a>
-        <a href="{{ url_for('customers') }}" class="nav-link">♙ &nbsp; Customers</a>
-        <a href="{{ url_for('staff') }}" class="nav-link">♧ &nbsp; Staff</a>
-
-        <p class="menu-heading">OPERATIONS</p>
-
-        <a href="{{ url_for('meal_types') }}" class="nav-link">🍽 &nbsp; Meal Types</a>
-        <a href="{{ url_for('menus') }}" class="nav-link">☷ &nbsp; Menu Management</a>
-        <a href="{{ url_for('menu_items') }}" class="nav-link">🍲 &nbsp; Menu Items</a>
-        <a href="{{ url_for('meal_sessions') }}" class="nav-link">◷ &nbsp; Meal Sessions</a>
-        <a href="{{ url_for('orders') }}" class="nav-link">▣ &nbsp; Orders</a>
-        <a href="{{ url_for('staff_attendance') }}" class="nav-link">✓ &nbsp; Attendance</a>
-
-        <p class="menu-heading">INVENTORY & REPORTS</p>
-
-        <a href="{{ url_for('inventory') }}" class="nav-link">▥ &nbsp; Smart Inventory</a>
-        <a href="{{ url_for('suppliers') }}" class="nav-link">♧ &nbsp; Suppliers</a>
-        <a href="{{ url_for('food_waste') }}" class="nav-link">♻ &nbsp; Food Waste Intelligence</a>
-        <a href="{{ url_for('menu_advisor') }}" class="nav-link">🧠 &nbsp; Smart Menu Advisor</a>
-        <a href="{{ url_for('feedback') }}" class="nav-link">☆ &nbsp; Feedback</a>
-
-        <div class="sidebar-footer">
-          <span>MessMind</span>
-          <small>Smart Food Management</small>
-        </div>
-      </aside>
-      <main class="main-content">
-        <header class="topbar">
-          <div>
-            <h5>Organizations</h5>
-            <p>Manage registered food service organizations</p>
-          </div>
-
-          <div class="profile">
-            <div class="profile-icon">A</div>
-            <div>
-              <strong>Administrator</strong>
-              <small>System Admin</small>
-            </div>
-          </div>
-        </header>
+{% block content %}
+    
+      
+      
+        
 
         <section class="welcome-section">
           <div>
@@ -185,9 +129,7 @@
         </section>
 
         <footer>© 2026 MessMind. Smart Food Service Management.</footer>
-      </main>
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  </body>
-</html>
+      
+    
+  
+{% endblock %}

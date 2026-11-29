@@ -1,0 +1,80 @@
+{# Shared building blocks for the Smart Insights pages #}
+
+{% macro filter_bar(endpoint, outlets=None, selected_outlet=None, start_date=None, end_date=None, today=None, extra=None) %}
+<form method="GET" action="{{ url_for(endpoint) }}" class="filter-bar">
+    <div class="row g-3 align-items-end">
+        {% if outlets is not none %}
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Outlet</label>
+            <select name="outlet_id" class="form-select">
+                <option value="">All Outlets</option>
+                {% for outlet in outlets %}
+                <option value="{{ outlet.outlet_id }}" {% if selected_outlet == outlet.outlet_id %}selected{% endif %}>
+                    {{ outlet.outlet_name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+
+        {% if start_date %}
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">From</label>
+            <input type="date" name="start_date" class="form-control" value="{{ start_date }}" max="{{ today }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">To</label>
+            <input type="date" name="end_date" class="form-control" value="{{ end_date }}" max="{{ today }}">
+        </div>
+        {% endif %}
+
+        {% if caller is defined %}{{ caller() }}{% endif %}
+
+        <div class="col-md-auto">
+            <button type="submit" class="btn btn-success">Apply</button>
+            <a href="{{ url_for(endpoint) }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+    </div>
+</form>
+{% endmacro %}
+
+{% macro kpi(label, value, note=None, color=None) %}
+<div class="kpi-card">
+    <small>{{ label }}</small>
+    <h3 class="{% if color %}text-{{ color }}{% endif %}">{{ value }}</h3>
+    {% if note %}<small class="text-muted fw-normal">{{ note }}</small>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro value_or_dash(value, suffix='') %}{% if value is none %}—{% else %}{{ value }}{{ suffix }}{% endif %}{% endmacro %}
+
+{% macro score_bar(value) %}
+{% if value is none %}
+    <span class="text-muted">No data</span>
+{% else %}
+    <div class="d-flex align-items-center gap-2">
+        <div class="progress flex-grow-1" style="min-width:70px;">
+            <div class="progress-bar {% if value >= 70 %}bg-success{% elif value >= 55 %}bg-warning{% else %}bg-danger{% endif %}"
+                 style="width: {{ [value, 100]|min }}%"></div>
+        </div>
+        <small class="fw-semibold">{{ value }}</small>
+    </div>
+{% endif %}
+{% endmacro %}
+
+{% macro severity_badge(severity) %}
+<span class="badge {% if severity == 'CRITICAL' %}bg-danger{% elif severity == 'WARNING' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">{{ severity }}</span>
+{% endmacro %}
+
+{% macro export_buttons(report, start_date=None, end_date=None, outlet=None) %}
+{% if can('export_report') %}
+{% set args = {'report': report} %}
+{% if start_date %}{% set _ = args.update({'start_date': start_date, 'end_date': end_date}) %}{% endif %}
+{% if outlet %}{% set _ = args.update({'outlet_id': outlet}) %}{% endif %}
+<div class="btn-group btn-group-sm no-print" role="group" aria-label="Export">
+    <a class="btn btn-outline-success" href="{{ url_for('export_report', fmt='xlsx', **args) }}">⬇ Excel</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('export_report', fmt='csv', **args) }}">CSV</a>
+    <a class="btn btn-outline-danger" href="{{ url_for('export_report', fmt='pdf', **args) }}">PDF</a>
+</div>
+{% endif %}
+{% endmacro %}

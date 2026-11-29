@@ -1,0 +1,96 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import filter_bar, kpi, value_or_dash with context %}
+
+{% block title %}Customer Return Rate{% endblock %}
+{% block heading %}🔁 Customer Return Rate{% endblock %}
+{% block subheading %}How frequently customers come back.{% endblock %}
+
+{% block content %}
+
+{{ filter_bar('customer_return_rate', outlets, selected_outlet, start_date, end_date, today) }}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">{{ kpi("Return Rate", summary.rate ~ "%", summary.returning ~ " of " ~ summary.active ~ " active customers", "success") }}</div>
+    <div class="col-md-3">{{ kpi("New Customers", summary.new, "First order in this period") }}</div>
+    <div class="col-md-3">{{ kpi("Avg Orders per Customer", summary.avg_orders) }}</div>
+    <div class="col-md-3">{{ kpi("Avg Days Between Visits", value_or_dash(summary.avg_gap), summary.walk_in ~ " walk-in orders (not tracked)") }}</div>
+</div>
+
+{% if weeks %}
+<div class="insight-card">
+    <h5>📈 New vs Returning Customers per Week</h5>
+    <canvas id="returnChart" height="90"></canvas>
+</div>
+{% endif %}
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="insight-card h-100">
+            <h5>🏬 By Outlet</h5>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Outlet</th><th>Active</th><th>Returning</th><th>Return Rate</th><th>Avg Orders</th></tr></thead>
+                <tbody>{% for g in by_outlet %}<tr><td>{{ g.name }}</td><td>{{ g.active }}</td><td>{{ g.returning }}</td><td><strong>{{ g.rate }}%</strong></td><td>{{ g.avg_orders }}</td></tr>
+                {% else %}<tr><td colspan="5" class="text-muted">No data.</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="insight-card h-100">
+            <h5>🧑‍🎓 By Customer Type</h5>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Type</th><th>Active</th><th>Returning</th><th>Return Rate</th><th>Avg Orders</th></tr></thead>
+                <tbody>{% for g in by_type %}<tr><td>{{ g.name }}</td><td>{{ g.active }}</td><td>{{ g.returning }}</td><td><strong>{{ g.rate }}%</strong></td><td>{{ g.avg_orders }}</td></tr>
+                {% else %}<tr><td colspan="5" class="text-muted">No data.</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-lg-6">
+        <div class="insight-card h-100">
+            <h5>💎 Most Loyal Customers</h5>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Customer</th><th>Outlet</th><th>Visit Days</th><th>Orders</th><th>Spend</th></tr></thead>
+                <tbody>{% for c in loyal %}<tr><td>{{ c.customer_name }} <small class="text-muted">{{ c.customer_type }}</small></td><td>{{ c.outlet_name }}</td><td>{{ c.visit_days }}</td><td>{{ c.orders }}</td><td>₹{{ "%.2f"|format(c.spend) }}</td></tr>
+                {% else %}<tr><td colspan="5" class="text-muted">No data.</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="insight-card h-100">
+            <h5>⚠️ Lapsed Regulars</h5>
+            <p class="small text-muted">Customers with 3+ orders in the period whose last visit was more than 21 days before the end date.</p>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Customer</th><th>Outlet</th><th>Orders</th><th>Last Visit</th></tr></thead>
+                <tbody>{% for c in lapsed %}<tr><td>{{ c.customer_name }}</td><td>{{ c.outlet_name }}</td><td>{{ c.orders }}</td><td>{{ c.last }}</td></tr>
+                {% else %}<tr><td colspan="4" class="text-muted">No lapsed regular customers. 🎉</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-info mt-3">
+    A customer is <strong>returning</strong> when they ordered on at least two different days in the selected period.
+    <strong>New</strong> customers placed their first-ever order inside the period. Cancelled orders and walk-in orders
+    (without a customer) are excluded.
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% if weeks %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+    new Chart(document.getElementById('returnChart'), {
+        type: 'bar',
+        data: { labels: {{ weeks|tojson }},
+                datasets: [
+                    { label: 'New', data: {{ weekly_new|tojson }}, backgroundColor: '#d9a441' },
+                    { label: 'Returning', data: {{ weekly_returning|tojson }}, backgroundColor: '#176b52' }
+                ] },
+        options: { plugins: { legend: { position: 'bottom' } }, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } }
+    });
+</script>
+{% endif %}
+{% endblock %}

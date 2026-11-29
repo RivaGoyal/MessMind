@@ -1,0 +1,111 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import filter_bar, kpi with context %}
+
+{% block title %}Peak Hour Analyzer{% endblock %}
+{% block heading %}⏰ Peak Hour Analyzer{% endblock %}
+{% block subheading %}Identify busy ordering periods and peak operational hours.{% endblock %}
+
+{% block content %}
+
+{{ filter_bar('peak_hour_analyzer', outlets, selected_outlet, start_date, end_date, today) }}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">{{ kpi("Peak Hour", peak.label if peak else "—", (peak.per_day ~ " orders/day") if peak else none, "danger") }}</div>
+    <div class="col-md-3">{{ kpi("Quietest Active Hour", quiet.label if quiet else "—", (quiet.per_day ~ " orders/day") if quiet else none) }}</div>
+    <div class="col-md-3">{{ kpi("Busiest Weekday", busiest_day or "—") }}</div>
+    <div class="col-md-3">{{ kpi("Orders Analysed", total_orders, "Non-cancelled orders", "success") }}</div>
+</div>
+
+{% if hours %}
+<div class="insight-card">
+    <h5>📊 Orders by Hour of Day</h5>
+    <canvas id="hourChart" height="90"></canvas>
+</div>
+
+<div class="insight-card">
+    <h5>🗓️ Weekday × Hour Heatmap</h5>
+    <div class="table-responsive">
+        <table class="table table-bordered table-sm mb-0">
+            <thead class="table-light">
+                <tr><th>Day</th>{% for h in active_hours %}<th class="heat-cell">{{ '%02d'|format(h) }}</th>{% endfor %}</tr>
+            </thead>
+            <tbody>
+            {% for day in weekdays %}
+                {% set w = loop.index0 %}
+                <tr>
+                    <th class="small">{{ day[:3] }}</th>
+                    {% for h in active_hours %}
+                        {% set v = heatmap[w][h] if w in heatmap and h in heatmap[w] else 0 %}
+                        {% set alpha = (v / heat_max) if heat_max else 0 %}
+                        <td class="heat-cell" style="background: rgba(23,107,82,{{ '%.2f'|format(alpha) }}); color: {{ '#fff' if alpha > 0.55 else '#263238' }};">{{ v or '' }}</td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <small class="muted-note">Darker cells = more orders. Hours are taken from each order's time.</small>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="insight-card h-100">
+            <h5>⏱️ Hourly Breakdown</h5>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Hour</th><th>Orders</th><th>Per Day</th><th>Share</th><th>Revenue</th><th>Level</th></tr></thead>
+                <tbody>
+                {% for h in hours %}
+                    <tr>
+                        <td>{{ h.label }}</td><td>{{ h.orders }}</td><td>{{ h.per_day }}</td><td>{{ h.share }}%</td>
+                        <td>₹{{ "%.2f"|format(h.revenue) }}</td>
+                        <td><span class="badge {% if h.level == 'PEAK' %}bg-danger{% elif h.level == 'BUSY' %}bg-warning text-dark{% else %}bg-light text-dark border{% endif %}">{{ h.level }}</span></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="insight-card">
+            <h5>🏬 Peak Hour by Outlet</h5>
+            <table class="table table-sm">
+                <thead><tr><th>Outlet</th><th>Peak</th><th>Orders</th></tr></thead>
+                <tbody>{% for p in outlet_peaks %}<tr><td>{{ p.outlet_name }}</td><td>{{ p.hour }}</td><td>{{ p.orders }} ({{ p.share }}%)</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+        <div class="insight-card">
+            <h5>🍽️ Peak Hour by Meal</h5>
+            <table class="table table-sm">
+                <thead><tr><th>Meal</th><th>Peak</th><th>Orders</th></tr></thead>
+                <tbody>{% for name, hour, orders in meal_peaks %}<tr><td>{{ name }}</td><td>{{ '%02d'|format(hour) }}:00</td><td>{{ orders }}</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="insight-card">
+    <h5>💡 Staffing Recommendations</h5>
+    {% for r in recommendations %}<div class="alert alert-light border py-2 mb-2">💡 {{ r }}</div>{% else %}<p class="text-muted">Orders are evenly spread; no special staffing changes needed.</p>{% endfor %}
+    <small class="muted-note">PEAK = at least 1.5× the average orders per active hour. BUSY = at or above average.</small>
+</div>
+{% else %}
+<div class="alert alert-warning">No orders in this period.</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+{% if hours %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+    const hours = {{ hours|tojson }};
+    new Chart(document.getElementById('hourChart'), {
+        type: 'bar',
+        data: { labels: hours.map(h => String(h.hour).padStart(2, '0') + ':00'),
+                datasets: [{ label: 'Orders', data: hours.map(h => h.orders),
+                             backgroundColor: hours.map(h => h.level === 'PEAK' ? '#dc3545' : h.level === 'BUSY' ? '#d9a441' : '#176b52') }] },
+        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+</script>
+{% endif %}
+{% endblock %}

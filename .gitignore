@@ -1,6 +1,6 @@
-
 # Python virtual environment
 venv/
+.venv/
 __pycache__/
 *.pyc
 
@@ -9,7 +9,24 @@ __pycache__/
 
 # Editor settings
 .vscode/
+.idea/
 
-# Python cache
+# Test and coverage output
 .pytest_cache/
+.coverage
+htmlcov/
 
+# Generated diagram source
+8. Diagrams/*.dot
+
+# Auto-generated session key and public tunnel link
+.secret_key
+.public_url
+
+# Windows / Mac system files
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Log files
+*.log

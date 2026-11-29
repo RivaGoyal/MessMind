@@ -1,325 +1,192 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MessMind | Dashboard</title>
+{% extends "base.html" %}
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block subheading %}Welcome to MessMind Management System{% endblock %}
 
-<body>
+{% block head %}
+<style>
+        .dashboard-link-card { display:block; color:inherit; text-decoration:none; cursor:pointer; transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+        .dashboard-link-card:hover { transform:translateY(-4px); box-shadow:0 10px 24px rgba(24,61,50,.12); border-color:#c6a15b; color:inherit; }
+        .briefing-dropdown { padding:0; overflow:hidden; }
+        .briefing-summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:22px 24px; color:inherit; font-weight:700; }
+        .briefing-summary::-webkit-details-marker { display:none; }
+        .briefing-summary:after { content:'+'; font-size:24px; color:#c6a15b; }
+        .briefing-dropdown[open] .briefing-summary:after { content:'−'; }
+        .briefing-hint { margin-left:auto; color:#78847d; font-size:12px; font-weight:500; }
+        .briefing-content { padding:0 24px 24px; }
+        @media(max-width:576px) { .briefing-summary { padding:18px; flex-wrap:wrap; } .briefing-content { padding:0 18px 18px; } }
+    </style>
+{% endblock %}
 
-<div class="app-container">
-
+{% block content %}
     
-    <!-- Sidebar -->
-    <aside class="sidebar">
+        
 
-        <div class="brand">
-            <div class="brand-icon">M</div>
-            <div>
-                <h4>MessMind</h4>
-                <small>Management System</small>
-            </div>
-        </div>
-
-        <p class="menu-heading">MAIN MENU</p>
-
-        <a href="{{ url_for('home') }}" class="nav-link">▦ &nbsp; Dashboard</a>
-        <a href="{{ url_for('organizations') }}" class="nav-link">▤ &nbsp; Organizations</a>
-        <a href="{{ url_for('outlets') }}" class="nav-link">⌂ &nbsp; Outlets</a>
-        <a href="{{ url_for('customers') }}" class="nav-link">♙ &nbsp; Customers</a>
-        <a href="{{ url_for('staff') }}" class="nav-link">♧ &nbsp; Staff</a>
-
-        <p class="menu-heading">OPERATIONS</p>
-
-        <a href="{{ url_for('meal_types') }}" class="nav-link">🍽 &nbsp; Meal Types</a>
-        <a href="{{ url_for('menus') }}" class="nav-link">☷ &nbsp; Menu Management</a>
-        <a href="{{ url_for('menu_items') }}" class="nav-link">🍲 &nbsp; Menu Items</a>
-        <a href="{{ url_for('meal_sessions') }}" class="nav-link">◷ &nbsp; Meal Sessions</a>
-        <a href="{{ url_for('orders') }}" class="nav-link">▣ &nbsp; Orders</a>
-        <a href="{{ url_for('staff_attendance') }}" class="nav-link">✓ &nbsp; Attendance</a>
-
-        <p class="menu-heading">INVENTORY & REPORTS</p>
-
-        <a href="{{ url_for('inventory') }}" class="nav-link">▥ &nbsp; Smart Inventory</a>
-        <a href="{{ url_for('suppliers') }}" class="nav-link">♧ &nbsp; Suppliers</a>
-        <a href="{{ url_for('food_waste') }}" class="nav-link">♻ &nbsp; Food Waste Intelligence</a>
-        <a href="{{ url_for('menu_advisor') }}" class="nav-link">🧠 &nbsp; Smart Menu Advisor</a>
-        <a href="{{ url_for('feedback') }}" class="nav-link">☆ &nbsp; Feedback</a>
-
-        <div class="sidebar-footer">
-            <span>MessMind</span>
-            <small>Smart Food Management</small>
-        </div>
-
-    </aside>
-
-
-    <!-- Main Content -->
-    <main class="main-content">
-
-        <header class="topbar">
-            <div>
-                <h5>Dashboard</h5>
-                <p>Welcome to MessMind Management System</p>
-            </div>
-
-            <div class="profile">
-                <div class="profile-icon">A</div>
-                <div>
-                    <strong>Administrator</strong>
-                    <small>System Admin</small>
-                </div>
-            </div>
-        </header>
-
-        <!-- Welcome Section -->
+        <!-- WELCOME SECTION -->
         <section class="welcome-section">
             <div>
                 <p class="eyebrow">OVERVIEW</p>
                 <h2>Good to see you!</h2>
                 <p>Manage your food service operations from one place.</p>
             </div>
+
             <div class="welcome-symbol">🍽️</div>
         </section>
 
-        <!-- Live Database Statistics -->
+        <!-- DAILY OPERATIONAL BRIEFING -->
+        <details class="content-card mb-4 briefing-dropdown" open>
+            <summary class="briefing-summary">
+                <span>☀️ Daily Operational Briefing</span>
+                <span class="briefing-hint">Click to expand or collapse</span>
+            </summary>
+            <div class="briefing-content">
+
+            <div class="section-heading">
+                <div>
+                    <p>A quick summary of important operational information.</p>
+                </div>
+
+                <span class="status">Daily Overview</span>
+            </div>
+
+            <!-- BRIEFING SUMMARY CARDS -->
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-4">
+                    <div class="p-3 rounded border h-100">
+                        <small class="text-muted">Today's Revenue</small>
+                        <h3 class="mt-2 text-success">
+                            ₹{{ "%.2f"|format(performance.today_revenue|float) }}
+                        </h3>
+                        <small class="text-muted">
+                            Revenue from non-cancelled orders
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="p-3 rounded border h-100">
+                        <small class="text-muted">Today's Orders</small>
+                        <h3 class="mt-2">
+                            {{ performance.today_orders }}
+                        </h3>
+                        <small class="text-muted">
+                            Non-cancelled customer orders
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="p-3 rounded border h-100">
+                        <small class="text-muted">Employee Attendance</small>
+                        <h3 class="mt-2">
+                            {{ employee_stats.present_count }}
+                        </h3>
+                        <small class="text-muted">
+                            Present employees today
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="p-3 rounded border h-100">
+                        <small class="text-muted">Low Stock Ingredients</small>
+                        <h3 class="mt-2 {% if low_stock_items %}text-danger{% else %}text-success{% endif %}">
+                            {{ low_stock_items|length }}
+                        </h3>
+                        <small class="text-muted">
+                            Ingredients requiring attention
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="p-3 rounded border h-100">
+                        <small class="text-muted">Total Food Wasted</small>
+                        <h3 class="mt-2 text-danger">
+                            {{ "%.2f"|format(total_wasted|float) }}
+                        </h3>
+                        <small class="text-muted">
+                            Recorded waste quantity
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="p-3 rounded border h-100">
+                        <small class="text-muted">Waste Percentage</small>
+                        <h3 class="mt-2">
+                            {{ waste_percentage }}%
+                        </h3>
+                        <small class="text-muted">
+                            Overall recorded waste level
+                        </small>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- DAILY ALERTS -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <h5 class="mb-0">🔔 Today's Operational Alerts</h5>
+                <a href="{{ url_for('notifications') }}" class="btn btn-sm btn-outline-success">
+                    Open Notification Center
+                    <span id="dashboardUnread" class="badge bg-danger ms-1 d-none">0</span>
+                </a>
+            </div>
+
+            {% if alerts %}
+
+                {% for alert in alerts %}
+
+                    <div class="alert alert-light border mb-2">
+                        <span>🔔 {{ alert }}</span>
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <div class="alert alert-success mb-0">
+                    ✓ No major operational alerts. Keep monitoring your operations.
+                </div>
+
+            {% endif %}
+
+            </div>
+        </details>
+
+        <!-- LIVE DATABASE STATISTICS -->
         <section class="stats-grid">
 
-            <div class="stat-card">
+            <a href="{{ url_for('organizations') }}" class="stat-card dashboard-link-card">
                 <span>Total Organizations</span>
                 <h2>{{ stats.organizations }}</h2>
                 <small>Registered organizations</small>
-            </div>
-            <div class="stat-card">
+            </a>
+
+            <a href="{{ url_for('customers') }}" class="stat-card dashboard-link-card">
                 <span>Total Customers</span>
                 <h2>{{ stats.customers }}</h2>
                 <small>Registered customers</small>
-            </div>
+            </a>
 
-            <div class="stat-card">
+            <a href="{{ url_for('orders') }}" class="stat-card dashboard-link-card">
                 <span>Total Orders</span>
                 <h2>{{ stats.orders }}</h2>
                 <small>Customer orders</small>
-            </div>
+            </a>
 
-            <div class="stat-card">
+            <a href="{{ url_for('menu_items') }}" class="stat-card dashboard-link-card">
                 <span>Menu Items</span>
                 <h2>{{ stats.menu_items }}</h2>
                 <small>Available menu records</small>
-            </div>
+            </a>
 
         </section>
 
-        
-<!-- MESSMIND SMART INTELLIGENCE -->
-<section class="content-card mb-4">
-
-    <div class="section-heading">
-        <div>
-            <h4>🧠 MessMind Intelligence</h4>
-            <p>Live operational insights from your database</p>
-        </div>
-        <span class="status">Live Insights</span>
-    </div>
-
-    <!-- BUSINESS PERFORMANCE -->
-    <div class="row g-3 mb-4">
-
-        <div class="col-md-4">
-            <div class="p-3 rounded border h-100">
-                <small class="text-muted">Today's Revenue</small>
-                <h3 class="mt-2 text-success">
-                    ₹{{ "%.2f"|format(performance.today_revenue|float) }}
-                </h3>
-                <small>Today's completed and active orders, excluding cancelled orders</small>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="p-3 rounded border h-100">
-                <small class="text-muted">Today's Orders</small>
-                <h3 class="mt-2">{{ performance.today_orders }}</h3>
-                <small>Non-cancelled orders</small>
-            </div>
-        </div>
-
-        <div class="col-md-4">
-            <div class="p-3 rounded border h-100">
-                <small class="text-muted">Employee Attendance</small>
-                <h3 class="mt-2">{{ employee_stats.present_count }}</h3>
-                <small>
-                    Present · {{ employee_stats.absent_count }} absent ·
-                    {{ employee_stats.total_marked }} marked
-                </small>
-            </div>
-        </div>
-
-    </div>
-
-    <!-- WASTE INTELLIGENCE -->
-    <div class="p-3 rounded border mb-4">
-
-        <h5>♻️ Food Waste Intelligence</h5>
-
-        <div class="row mt-3">
-
-            <div class="col-md-4">
-                <small class="text-muted">Food Prepared</small>
-                <h4>{{ "%.2f"|format(total_prepared) }}</h4>
-            </div>
-
-            <div class="col-md-4">
-                <small class="text-muted">Food Wasted</small>
-                <h4>{{ "%.2f"|format(total_wasted) }}</h4>
-            </div>
-
-            <div class="col-md-4">
-                <small class="text-muted">Waste Percentage</small>
-                <h4 class="text-danger">{{ waste_percentage }}%</h4>
-            </div>
-
-        </div>
-
-        <div class="progress mt-2" style="height: 12px;">
-            <div class="progress-bar bg-danger"
-                role="progressbar"
-                style="width: {{ [waste_percentage, 100]|min }}%;">
-            </div>
-        </div>
-
-        <small class="text-muted">
-            Based on all recorded food waste quantities.
-        </small>
-
-    </div>
-
-    <div class="row g-4">
-
-        <!-- LOW STOCK ALERTS -->
-        <div class="col-md-6">
-
-            <h5>⚠️ Smart Stock Alerts</h5>
-
-            {% if low_stock_items %}
-
-                {% for item in low_stock_items %}
-                <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-
-                    <div>
-                        <strong>{{ item.ingredient_name }}</strong>
-                        <br>
-                        <small class="text-muted">
-                            Reorder level: {{ item.reorder_level }} {{ item.unit }}
-                        </small>
-                    </div>
-
-                    <span class="badge bg-danger">
-                        {{ item.stock_quantity }} {{ item.unit }}
-                    </span>
-
-                </div>
-                {% endfor %}
-
-            {% else %}
-
-                <p class="text-success">
-                    ✓ All ingredients are above their reorder levels.
-                </p>
-
-            {% endif %}
-
-        </div>
-
-        <!-- TOP SELLING ITEMS -->
-        <div class="col-md-6">
-
-            <h5>🏆 Popular Food Items</h5>
-
-            {% if top_items %}
-
-                {% for item in top_items %}
-                <div class="d-flex justify-content-between border-bottom py-2">
-
-                    <span>{{ loop.index }}. {{ item.item_name }}</span>
-
-                    <strong>{{ item.total_sold }} sold</strong>
-
-                </div>
-                {% endfor %}
-
-            {% else %}
-
-                <p class="text-muted">
-                    No order item sales recorded yet.
-                </p>
-
-            {% endif %}
-
-        </div>
-
-    </div>
-
-    
-<!-- FOOD WASTE HOTSPOTS -->
-<div class="p-3 rounded border mb-4">
-
-    <h5>🔍 Food Waste Hotspots</h5>
-    <p class="text-muted">
-        Identify which food items contribute most to food waste.
-    </p>
-
-    {% if waste_hotspots %}
-
-        {% for item in waste_hotspots %}
-        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
-
-            <div>
-                <strong>{{ item.item_name }}</strong>
-                <br>
-                <small class="text-muted">
-                    Prepared: {{ "%.2f"|format(item.total_prepared|float) }}
-                    · Wasted: {{ "%.2f"|format(item.total_wasted|float) }}
-                </small>
-            </div>
-
-            <span class="badge bg-warning text-dark">
-                {{ item.waste_percentage }}% wasted
-            </span>
-
-        </div>
-        {% endfor %}
-
-    {% else %}
-
-        <p class="text-muted mb-0">
-            No food waste records available for individual items yet.
-        </p>
-
-    {% endif %}
-
-</div>
-
-
-    <!-- AUTOMATED RECOMMENDATIONS -->
-    <div class="mt-4 p-3 rounded border">
-
-        <h5>💡 MessMind Recommendations</h5>
-
-        {% for alert in alerts %}
-        <div class="py-2 border-bottom">
-            <span>🔔 {{ alert }}</span>
-        </div>
-        {% endfor %}
-
-    </div>
-
-</section>
-
-        <!-- Management Overview -->
+        <!-- MANAGEMENT OVERVIEW -->
         <section class="content-card">
 
             <div class="section-heading">
@@ -327,47 +194,60 @@
                     <h4>Management Overview</h4>
                     <p>Your food service management workspace</p>
                 </div>
+
                 <span class="status">System Ready</span>
             </div>
 
             <div class="overview-grid">
 
-                <div class="overview-item">
+                <a href="{{ url_for('menus') }}" class="overview-item dashboard-link-card">
                     <div class="overview-icon">🍛</div>
                     <h6>Menu Management</h6>
                     <p>Manage menus and food items.</p>
-                </div>
+                </a>
 
-                <div class="overview-item">
+                <a href="{{ url_for('inventory') }}" class="overview-item dashboard-link-card">
                     <div class="overview-icon">📦</div>
                     <h6>Inventory</h6>
                     <p>Monitor ingredients and stock.</p>
-                </div>
+                </a>
 
-                <div class="overview-item">
+                <a href="{{ url_for('orders') }}" class="overview-item dashboard-link-card">
                     <div class="overview-icon">🧾</div>
                     <h6>Order Management</h6>
                     <p>Track customer orders.</p>
-                </div>
+                </a>
 
-                <div class="overview-item">
+                <a href="{{ url_for('food_waste') }}" class="overview-item dashboard-link-card">
                     <div class="overview-icon">♻️</div>
                     <h6>Food Waste</h6>
                     <p>Monitor food consumption and waste.</p>
-                </div>
+                </a>
 
             </div>
+
         </section>
 
-        <!-- Footer -->
+        <!-- FOOTER -->
         <footer>
             © 2026 MessMind. Smart Food Service Management.
         </footer>
 
-    </main>
+    
+{% endblock %}
 
-</div>
-
-</body>
-</html>
-
+{% block scripts %}
+<script>
+    // Live unread count for the Notification Center button
+    fetch("{{ url_for('notification_feed') }}")
+        .then(r => r.json())
+        .then(data => {
+            const badge = document.getElementById('dashboardUnread');
+            if (badge && data.unread > 0) {
+                badge.textContent = data.unread;
+                badge.classList.remove('d-none');
+            }
+        })
+        .catch(() => {});
+</script>
+{% endblock %}

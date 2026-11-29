@@ -1,115 +1,152 @@
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% block title %}Edit Customer{% endblock %}
+{% block subheading %}MessMind Management System{% endblock %}
 
-    <title>MessMind | Edit Customer</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-
-<body>
-
+{% block content %}
 <div class="container mt-5">
 
-    <div class="card shadow-sm">
-        <div class="card-body p-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
 
-            <h3 class="mb-4">Edit Customer</h3>
+            <div class="card shadow-sm">
 
-            <form method="POST">
-
-                <div class="mb-3">
-                    <label class="form-label">Customer Name *</label>
-                    <input
-                        type="text"
-                        name="customer_name"
-                        class="form-control"
-                        value="{{ customer.customer_name }}"
-                        required>
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Edit Customer Details</h4>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label">Outlet *</label>
+                <div class="card-body p-4">
 
-                    <select name="outlet_id" class="form-select" required>
+                    <form method="POST"
+                          action="{{ url_for('edit_customer', customer_id=customer.customer_id) }}">
 
-                        {% for outlet in outlets %}
-                        <option
-                            value="{{ outlet.outlet_id }}"
-                            {% if outlet.outlet_id == customer.outlet_id %}selected{% endif %}>
-                            {{ outlet.outlet_name }}
-                        </option>
-                        {% endfor %}
+                        <!-- CUSTOMER NAME -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Customer Name *
+                            </label>
 
-                    </select>
+                            <input
+                                type="text"
+                                name="customer_name"
+                                class="form-control"
+                                value="{{ customer.customer_name }}"
+                                placeholder="Enter customer name"
+                                required>
+                        </div>
+
+                        <!-- OUTLET -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Outlet *
+                            </label>
+
+                            <select name="outlet_id"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">Select Outlet</option>
+
+                                {% for outlet in outlets %}
+                                <option
+                                    value="{{ outlet.outlet_id }}"
+                                    {% if outlet.outlet_id == customer.outlet_id %}selected{% endif %}>
+                                    {{ outlet.outlet_name }}
+                                </option>
+                                {% endfor %}
+
+                            </select>
+                        </div>
+
+                        <!-- CUSTOMER TYPE -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Customer Type *
+                            </label>
+
+                            <select name="customer_type"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">Select Customer Type</option>
+
+                                <option value="STUDENT"
+                                    {% if customer.customer_type == 'STUDENT' %}selected{% endif %}>
+                                    Student
+                                </option>
+
+                                <option value="STAFF"
+                                    {% if customer.customer_type == 'STAFF' %}selected{% endif %}>
+                                    Staff
+                                </option>
+
+                                <option value="GUEST"
+                                    {% if customer.customer_type == 'GUEST' %}selected{% endif %}>
+                                    Guest
+                                </option>
+
+                                <option value="REGULAR"
+                                    {% if customer.customer_type == 'REGULAR' %}selected{% endif %}>
+                                    Regular Customer
+                                </option>
+
+                            </select>
+                        </div>
+
+                        <!-- EMAIL -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Email
+                            </label>
+
+                            <input
+                                type="email"
+                                name="email"
+                                class="form-control"
+                                value="{{ customer.email or '' }}"
+                                placeholder="Enter email address">
+                        </div>
+
+                        <!-- PHONE -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">
+                                Phone Number
+                            </label>
+
+                            <input
+                                type="tel"
+                                name="phone"
+                                class="form-control"
+                                value="{{ customer.phone or '' }}"
+                                pattern="[0-9]{10}"
+                                minlength="10"
+                                maxlength="10"
+                                inputmode="numeric"
+                                title="Please enter exactly 10 digits."
+                            placeholder="Enter 10-digit phone number">
+                        </div>
+
+                        <!-- BUTTONS -->
+                        <div class="d-flex gap-2 mt-4">
+
+                            <button type="submit" class="btn btn-success">
+                                Update Customer
+                            </button>
+
+                            <a href="{{ url_for('customers', outlet_id=customer.outlet_id) }}"
+                                class="btn btn-secondary">
+                                Cancel
+                            </a>
+
+                        </div>
+
+                    </form>
+
                 </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Customer Type</label>
-
-                    <select name="customer_type" class="form-select">
-
-                        <option value="">Select customer type</option>
-
-                        <option value="STUDENT"
-                            {% if customer.customer_type == 'STUDENT' %}selected{% endif %}>
-                            Student
-                        </option>
-
-                        <option value="STAFF"
-                            {% if customer.customer_type == 'STAFF' %}selected{% endif %}>
-                            Staff
-                        </option>
-
-                        <option value="GUEST"
-                            {% if customer.customer_type == 'GUEST' %}selected{% endif %}>
-                            Guest
-                        </option>
-
-                        <option value="REGULAR"
-                            {% if customer.customer_type == 'REGULAR' %}selected{% endif %}>
-                            Regular Customer
-                        </option>
-
-                    </select>
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Email</label>
-                    <input
-                        type="email"
-                        name="email"
-                        class="form-control"
-                        value="{{ customer.email or '' }}">
-                </div>
-
-                <div class="mb-3">
-                    <label class="form-label">Phone Number</label>
-                    <input
-                        type="text"
-                        name="phone"
-                        class="form-control"
-                        value="{{ customer.phone or '' }}">
-                </div>
-
-                <button type="submit" class="btn btn-success">
-                    Update Customer
-                </button>
-
-                <a href="{{ url_for('customers') }}" class="btn btn-secondary">
-                    Cancel
-                </a>
-
-            </form>
+            </div>
 
         </div>
     </div>
 
 </div>
-
-</body>
-</html>
+{% endblock %}

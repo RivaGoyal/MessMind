@@ -1,0 +1,95 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Reviews{% endblock %}
+{% block heading %}Rate your meals{% endblock %}
+{% block subheading %}Your feedback goes straight to the kitchen{% endblock %}
+
+{% block content %}
+{% if to_review %}
+{% set current = (to_review|selectattr('order_id', 'equalto', selected)|first) or to_review[0] %}
+<div class="pm-card">
+    {% if to_review|length > 1 %}
+    <div class="pm-chips" style="margin-bottom:6px;">
+        {% for o in to_review %}
+        <a class="pm-chip {{ 'active' if o.order_id == current.order_id }}" style="text-decoration:none;"
+           href="{{ url_for('portal_reviews', order_id=o.order_id) }}">#{{ o.order_id }} · {{ o.order_datetime.strftime('%d %b') }}</a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="text-center">
+        <div style="font-size:42px;">🍽️</div>
+        <div style="font-weight:800;font-size:18px;">How was your meal?</div>
+        <div class="pm-small pm-muted">Order #{{ current.order_id }} · {{ current.order_datetime.strftime('%d %b, %I:%M %p') }}</div>
+        <div class="pm-small mt-1" style="color:#3c4a45;">{{ current.items_text }}</div>
+    </div>
+
+    <form method="POST" action="{{ url_for('customer_portal_feedback') }}" class="mt-3" data-once>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="order_id" value="{{ current.order_id }}">
+        <div class="pm-rate" id="rate">
+            {% for n in [5, 4, 3, 2, 1] %}
+            <input type="radio" name="rating" id="r{{ n }}" value="{{ n }}"><label for="r{{ n }}" title="{{ n }} star{{ 's' if n > 1 }}">★</label>
+            {% endfor %}
+        </div>
+        <div class="pm-rate-hint" id="rateHint">Tap a star</div>
+
+        <div class="pm-quick" id="quick">
+            {% for tag in ['Tasty 😋', 'Hot & fresh', 'Good portion', 'Quick service', 'Too salty', 'Too spicy', 'Cold food', 'Slow service'] %}
+            <button type="button">{{ tag }}</button>
+            {% endfor %}
+        </div>
+        <div class="pm-field">
+            <textarea name="comments" id="comments" rows="3" maxlength="1000" placeholder="Tell us more (optional)"></textarea>
+        </div>
+        <button type="submit" class="pm-btn" id="sendBtn" disabled>Send feedback</button>
+    </form>
+</div>
+{% if to_review|length > 1 %}<p class="pm-small pm-muted text-center">{{ to_review|length }} meals waiting for your rating.</p>{% endif %}
+{% else %}
+<div class="pm-card pm-empty">
+    <div class="e">🌟</div>
+    <b>All caught up!</b>
+    Completed orders you haven't rated will appear here.
+</div>
+{% endif %}
+
+<div class="pm-section-title"><h3>Your past reviews</h3></div>
+{% for f in feedback %}
+<div class="pm-card flat" style="padding:13px 14px;margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="pm-stars" style="font-size:16px;">{{ '★' * f.rating }}<span style="color:#d9dfdc;">{{ '★' * (5 - f.rating) }}</span></span>
+        <span class="pm-tiny pm-muted">{{ f.feedback_date.strftime('%d %b %Y') if f.feedback_date }}</span>
+    </div>
+    {% if f.item_name %}<div class="pm-small" style="font-weight:650;margin-top:4px;">{{ f.item_name }}</div>{% endif %}
+    {% if f.comments %}<div class="pm-small" style="margin-top:4px;color:#3c4a45;">“{{ f.comments }}”</div>{% endif %}
+</div>
+{% else %}
+<p class="pm-small pm-muted">You haven't written any reviews yet.</p>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var hints = { 1: "😞 Poor", 2: "😕 Not great", 3: "🙂 Okay", 4: "😊 Good", 5: "🤩 Excellent!" };
+    var send = document.getElementById("sendBtn");
+    document.querySelectorAll("#rate input").forEach(function (input) {
+        input.addEventListener("change", function () {
+            document.getElementById("rateHint").textContent = hints[input.value];
+            if (send) { send.disabled = false; }
+            MM.vibrate(10);
+        });
+    });
+    var box = document.getElementById("comments");
+    document.querySelectorAll("#quick button").forEach(function (b) {
+        b.addEventListener("click", function () {
+            var tag = b.textContent.replace(/[^\w &-]/g, "").trim();
+            if (box.value.indexOf(tag) === -1) { box.value = (box.value ? box.value.trim() + ", " : "") + tag; }
+            b.style.background = "var(--pm-green-soft)";
+            b.style.borderColor = "var(--pm-green)";
+        });
+    });
+})();
+</script>
+{% endblock %}

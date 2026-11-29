@@ -1,0 +1,512 @@
+{% extends "base.html" %}
+
+{% block title %}Management Report{% endblock %}
+{% block heading %}Management Report{% endblock %}
+{% block subheading %}Consolidated business performance report.{% endblock %}
+
+{% block head %}
+<style>
+        .report-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .report-card {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 20px;
+            height: 100%;
+        }
+
+        .report-card small {
+            color: #6c757d;
+        }
+
+        .report-value {
+            font-size: 27px;
+            font-weight: 700;
+            margin-top: 10px;
+            color: #198754;
+        }
+
+        .report-section {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 22px;
+        }
+
+        .report-section h5 { font-weight:700; margin-bottom:5px; }
+        .report-dropdown { padding:0; overflow:hidden; }
+        .report-summary { list-style:none; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:14px; padding:20px 22px; font-weight:700; color:#234e40; }
+        .report-summary::-webkit-details-marker { display:none; }
+        .report-summary:after { content:'+'; color:#c6a15b; font-size:24px; line-height:1; }
+        .report-dropdown[open] > .report-summary:after { content:'−'; }
+        .report-summary:hover { background:#f8faf8; }
+        .report-toggle-hint { margin-left:auto; color:#89919a; font-size:12px; font-weight:500; }
+        .report-dropdown-content { padding:0 22px 22px; }
+
+        .report-section .section-description {
+            color: #89919a;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+
+        .report-table th {
+            background: #f4f7f5;
+            color: #34443b;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .report-table td,
+        .report-table th {
+            padding: 13px;
+            vertical-align: middle;
+        }
+
+        .report-header {
+            background: linear-gradient(120deg, #234e40, #417865);
+            color: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 25px;
+        }
+
+        .report-header h2 {
+            font-weight: 700;
+        }
+
+        .report-header p {
+            margin-bottom: 0;
+            color: #e1eee8;
+        }
+
+        .report-period {
+            display: inline-block;
+            background: #e8f5ed;
+            color: #246b45;
+            padding: 7px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .empty-report {
+            color: #89919a;
+            padding: 20px 0;
+            text-align: center;
+        }
+
+        @media print {
+            body {
+                background: white !important;
+            }
+
+            .sidebar,
+            .topbar,
+            .report-actions,
+            footer {
+                display: none !important;
+            }
+
+            .app-container {
+                display: block !important;
+            }
+
+            .main-content {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 10px !important;
+            }
+
+            .report-header {
+                background: #eaf2ed !important;
+                color: #183d30 !important;
+                border: 1px solid #cbd8d0;
+            }
+
+            .report-header p {
+                color: #345a48 !important;
+            }
+
+            .report-section,
+            .report-card {
+                break-inside: avoid;
+                box-shadow: none !important;
+            }
+
+            .report-value {
+                color: #198754 !important;
+            }
+
+            .report-table { font-size:11px; }
+            .report-dropdown:not([open]) > .report-dropdown-content { display:block !important; }
+            .report-summary:after, .report-toggle-hint { display:none !important; }
+
+            @page {
+                size: A4;
+                margin: 12mm;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    
+        
+
+
+        <!-- REPORT HEADER -->
+        <section class="report-header">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                <div>
+                    <p class="eyebrow">BUSINESS INTELLIGENCE</p>
+
+                    <h2>Management Report</h2>
+
+                    <p>
+                        A consolidated overview of your organization's
+                        operations and business performance.
+                    </p>
+                </div>
+
+                <div class="report-actions">
+
+                    <button class="btn btn-light fw-semibold"
+                            onclick="window.print()">
+                        🖨️ Print / Save as PDF
+                    </button>
+
+                    <button class="btn btn-outline-light"
+                            onclick="window.location.reload()">
+                        ↻ Refresh Report
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- REPORT PERIOD -->
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+
+            <div>
+                <h5 class="fw-bold mb-1">Business Performance Overview</h5>
+                <small class="text-muted">
+                    Consolidated information from your MessMind database.
+                </small>
+            </div>
+
+            <span class="report-period">
+                Last 30 Days Sales Report
+            </span>
+
+        </div>
+
+
+        <!-- 1. BUSINESS OVERVIEW -->
+        <details class="report-section report-dropdown">
+            <summary class="report-summary"><span>🏢 Business Overview</span><span class="report-toggle-hint">Expand</span></summary>
+            <div class="report-dropdown-content">
+                <p class="section-description">Current organization and operational information.</p>
+<div class="row g-3">
+
+                <div class="col-md-3 col-sm-6">
+                    <div class="report-card">
+                        <small>Total Organizations</small>
+
+                        <div class="report-value">
+                            {{ business_overview.total_organizations or 0 }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <div class="report-card">
+                        <small>Total Outlets</small>
+
+                        <div class="report-value">
+                            {{ business_overview.total_outlets or 0 }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <div class="report-card">
+                        <small>Total Customers</small>
+
+                        <div class="report-value">
+                            {{ business_overview.total_customers or 0 }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-3 col-sm-6">
+                    <div class="report-card">
+                        <small>Total Staff</small>
+
+                        <div class="report-value">
+                            {{ business_overview.total_staff or 0 }}
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        
+            </div>
+        </details>
+
+
+        <!-- 2. SALES SUMMARY -->
+        <details class="report-section report-dropdown">
+            <summary class="report-summary"><span>💰 Sales Summary</span><span class="report-toggle-hint">Expand</span></summary>
+            <div class="report-dropdown-content">
+                <p class="section-description">Revenue and order performance over the last 30 days.</p>
+<div class="row g-3">
+
+                <div class="col-md-4">
+                    <div class="report-card">
+                        <small>Total Orders</small>
+
+                        <div class="report-value">
+                            {{ sales_summary.total_orders or 0 }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="report-card">
+                        <small>Total Revenue</small>
+
+                        <div class="report-value">
+                            ₹{{ "%.2f"|format(sales_summary.total_revenue|float) }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="report-card">
+                        <small>Average Order Value</small>
+
+                        <div class="report-value">
+                            ₹{{ "%.2f"|format(sales_summary.average_order_value|float) }}
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        
+            </div>
+        </details>
+
+
+        <!-- 3. TOP SELLING ITEMS -->
+        <details class="report-section report-dropdown">
+            <summary class="report-summary"><span>🏆 Top-Selling Items</span><span class="report-toggle-hint">Expand</span></summary>
+            <div class="report-dropdown-content">
+                <p class="section-description">The five most popular food items based on quantity sold
+                during the last 30 days.</p>
+{% if top_items %}
+
+            <div class="table-responsive">
+
+                <table class="table report-table table-hover">
+
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Food Item</th>
+                            <th class="text-end">Quantity Sold</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in top_items %}
+
+                        <tr>
+                            <td>
+                                <span class="badge bg-success-subtle text-success">
+                                    {{ loop.index }}
+                                </span>
+                            </td>
+
+                            <td class="fw-semibold">
+                                {{ item.item_name }}
+                            </td>
+
+                            <td class="text-end fw-bold">
+                                {{ item.total_quantity }}
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-report">
+                No item sales data available for this period.
+            </div>
+
+            {% endif %}
+
+        
+            </div>
+        </details>
+
+
+        <!-- 4. MEAL PERFORMANCE -->
+        <details class="report-section report-dropdown">
+            <summary class="report-summary"><span>🍽️ Meal Performance</span><span class="report-toggle-hint">Expand</span></summary>
+            <div class="report-dropdown-content">
+                <p class="section-description">Revenue and order distribution across different meal types.</p>
+{% if meal_performance %}
+
+            <div class="table-responsive">
+
+                <table class="table report-table table-hover">
+
+                    <thead>
+                        <tr>
+                            <th>Meal Type</th>
+                            <th class="text-end">Total Orders</th>
+                            <th class="text-end">Total Revenue</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for meal in meal_performance %}
+
+                        <tr>
+                            <td class="fw-semibold">
+                                {{ meal.meal_name }}
+                            </td>
+
+                            <td class="text-end">
+                                {{ meal.total_orders }}
+                            </td>
+
+                            <td class="text-end fw-bold text-success">
+                                ₹{{ "%.2f"|format(meal.total_revenue|float) }}
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-report">
+                No meal performance data available.
+            </div>
+
+            {% endif %}
+
+        
+            </div>
+        </details>
+
+
+        <!-- 5. ORDER STATUS -->
+        <details class="report-section report-dropdown">
+            <summary class="report-summary"><span>📦 Order Status Summary</span><span class="report-toggle-hint">Expand</span></summary>
+            <div class="report-dropdown-content">
+                <p class="section-description">Current distribution of orders by their recorded status
+                during the last 30 days.</p>
+{% if order_status_summary %}
+
+            <div class="table-responsive">
+
+                <table class="table report-table table-hover">
+
+                    <thead>
+                        <tr>
+                            <th>Order Status</th>
+                            <th class="text-end">Number of Orders</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for status in order_status_summary %}
+
+                        <tr>
+                            <td class="fw-semibold">
+                                {{ status.order_status|replace('_', ' ')|title }}
+                            </td>
+
+                            <td class="text-end fw-bold">
+                                {{ status.total_orders }}
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            {% else %}
+
+            <div class="empty-report">
+                No order status information available.
+            </div>
+
+            {% endif %}
+
+        
+            </div>
+        </details>
+
+
+        <!-- REPORT FOOTNOTE -->
+        <details class="report-section report-dropdown">
+            <summary class="report-summary"><span>Report Information</span><span class="report-toggle-hint">Expand</span></summary>
+            <div class="report-dropdown-content">
+                <p class="section-description"></p>
+<p class="text-muted mb-1">
+                This report is generated using information stored in the
+                MessMind management database.
+            </p>
+
+            <small class="text-muted">
+                Sales figures cover the last 30 calendar days.
+                Business overview figures represent current database records.
+            </small>
+
+        
+            </div>
+        </details>
+
+
+        <!-- FOOTER -->
+        <footer>
+            © 2026 MessMind. Smart Food Service Management.
+        </footer>
+
+    
+{% endblock %}

@@ -1,0 +1,42 @@
+{# Outlet selector shared by the Staff and Attendance pages.
+   The choice is remembered, so it stays selected after add / edit / delete. #}
+{% macro outlet_picker(endpoint, outlets, selected, extra={}) %}
+<div class="card shadow-sm mb-3 outlet-picker">
+    <div class="card-body py-3">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <label for="outletSelect" class="fw-semibold me-1 mb-0">🏪 Outlet</label>
+            <form method="GET" action="{{ url_for(endpoint) }}" class="d-flex gap-2 flex-grow-1" style="max-width:420px;">
+                {% for k, v in extra.items() %}{% if v is not none %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+                <select name="outlet_id" id="outletSelect" class="form-select" onchange="this.form.submit()">
+                    <option value="all" {{ 'selected' if not selected }}>All outlets ({{ outlets|sum(attribute='staff_count')|int }} staff)</option>
+                    {% for o in outlets %}
+                    <option value="{{ o.outlet_id }}" {{ 'selected' if selected and selected.outlet_id == o.outlet_id }}>
+                        {{ o.outlet_name }}{% if o.city %}, {{ o.city }}{% endif %} ({{ o.staff_count|int }} staff)
+                    </option>
+                    {% endfor %}
+                </select>
+                <noscript><button class="btn btn-outline-success">Show</button></noscript>
+            </form>
+        </div>
+        <div class="outlet-chips mt-2">
+            <a href="{{ url_for(endpoint, outlet_id='all', **extra) }}"
+               class="btn btn-sm {{ 'btn-dark' if not selected else 'btn-outline-secondary' }}">All</a>
+            {% for o in outlets %}
+            <a href="{{ url_for(endpoint, outlet_id=o.outlet_id, **extra) }}"
+               class="btn btn-sm {{ 'btn-dark' if selected and selected.outlet_id == o.outlet_id else 'btn-outline-secondary' }}">
+                {{ o.outlet_name }}
+                <span class="badge rounded-pill {{ 'bg-light text-dark' if selected and selected.outlet_id == o.outlet_id else 'bg-secondary-subtle text-secondary-emphasis' }} ms-1"
+                      title="Present today / staff">{{ o.present_today|int }}/{{ o.staff_count|int }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+<style>
+    .outlet-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+    .outlet-chips .btn { white-space: nowrap; flex-shrink: 0; }
+    .stat-tile { background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 2px 10px rgba(0,0,0,.05); height: 100%; }
+    .stat-tile .v { font-size: 24px; font-weight: 800; line-height: 1.2; }
+    .stat-tile .l { font-size: 12.5px; color: #6c757d; }
+</style>
+{% endmacro %}

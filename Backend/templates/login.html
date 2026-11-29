@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MessMind | {{ 'Customer Portal' if portal else 'Sign in' }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+    <style>
+        body { min-height:100vh; margin:0; display:grid; place-items:center; padding:20px;
+               background:linear-gradient(135deg,#172b27 0%,#29453c 55%,#3b5d51 100%);
+               font-family:'Segoe UI', Arial, sans-serif; }
+        .login-card { width:min(100%,420px); background:#fff; border-radius:18px; padding:34px;
+                      box-shadow:0 24px 60px rgba(0,0,0,.25); }
+        .brand-icon { width:48px; height:48px; background:#d9a441; color:#172b27; border-radius:12px;
+                      display:grid; place-items:center; font-weight:800; font-size:24px; }
+        .btn-brand { background:#176b52; color:#fff; }
+        .btn-brand:hover { background:#125640; color:#fff; }
+    </style>
+</head>
+<body>
+<main class="login-card">
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <div class="brand-icon">M</div>
+        <div>
+            <h4 class="mb-0">MessMind</h4>
+            <small class="text-muted">{{ 'Customer Portal' if portal else 'Smart Food Service Management' }}</small>
+        </div>
+    </div>
+
+    <h5 class="mb-1">{{ 'Welcome back' if not portal else 'View your orders and meals' }}</h5>
+    <p class="text-muted small mb-4">
+        {% if portal %}Sign in with your mobile number and your password.
+        {% else %}Sign in to manage your food service operations.{% endif %}
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ 'success' if category == 'message' else category }} py-2 small">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+    {% if error %}<div class="alert alert-danger py-2 small">{{ error }}</div>{% endif %}
+
+    <form method="POST" action="{{ url_for('portal_login' if portal else 'login') }}" autocomplete="on">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ next or '' }}">
+        <div class="mb-3">
+            <label class="form-label">{{ 'Phone number' if portal else 'Username' }}</label>
+            <input type="{{ 'tel' if portal else 'text' }}" name="username" class="form-control" value="{{ username or '' }}"
+                   maxlength="50" required autofocus autocomplete="username" autocapitalize="none"
+                   autocorrect="off" spellcheck="false" {% if portal %}inputmode="tel" placeholder="10-digit mobile number"{% endif %}>
+        </div>
+        <div class="mb-4">
+            <label class="form-label">Password</label>
+            <input type="password" name="password" class="form-control" maxlength="128"
+                   required autocomplete="current-password">
+        </div>
+        <button class="btn btn-brand w-100 py-2">Sign in</button>
+    </form>
+
+    <div class="text-center mt-3">
+        <span class="small text-muted">{{ 'First time here?' if portal else 'New staff member?' }}</span>
+        <a href="{{ url_for('portal_register' if portal else 'register') }}" class="small fw-semibold">
+            {{ 'Create your account' if portal else 'Request an account' }}</a>
+    </div>
+
+    <p class="small text-muted text-center mt-3 mb-0">
+        {% if portal %}Staff member? <a href="{{ url_for('login') }}">Staff sign in</a>
+        {% else %}Customer? <a href="{{ url_for('portal_login') }}">Open the customer portal</a>{% endif %}
+    </p>
+    <p class="small text-muted text-center mt-2 mb-0">5 failed attempts lock the account for 15 minutes.</p>
+</main>
+</body>
+</html>

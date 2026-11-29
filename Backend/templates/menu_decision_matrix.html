@@ -1,0 +1,112 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import filter_bar, value_or_dash, export_buttons with context %}
+
+{% block title %}Menu Decision Matrix{% endblock %}
+{% block heading %}🧭 Menu Decision Matrix{% endblock %}
+{% block subheading %}Menu engineering using sales, food cost and waste.{% endblock %}
+
+{% block content %}
+
+{{ filter_bar('menu_decision_matrix', outlets, selected_outlet, start_date, end_date, today) }}
+
+<div class="row g-3 mb-3">
+    {% for key in ['PUZZLE', 'STAR', 'DOG', 'PLOWHORSE'] %}
+    {% set label, color, action = classes[key] %}
+    <div class="col-md-6">
+        <div class="insight-card h-100 border-{{ color }}" style="border-width:2px;">
+            <div class="d-flex justify-content-between">
+                <h5 class="text-{{ color }}">{{ label }}</h5>
+                <span class="badge bg-{{ color }} align-self-start">{{ quadrants[key]|length }} item(s)</span>
+            </div>
+            <p class="small text-muted mb-2">
+                {% if key == 'STAR' %}High popularity · High profit{% elif key == 'PLOWHORSE' %}High popularity · Low profit
+                {% elif key == 'PUZZLE' %}Low popularity · High profit{% else %}Low popularity · Low profit{% endif %}
+                — {{ action }}
+            </p>
+            {% for item in quadrants[key] %}
+                <span class="badge bg-light text-dark border mb-1">{{ item.item_name }}{% if not selected_outlet %} · {{ item.outlet_name }}{% endif %}</span>
+            {% else %}
+                <span class="text-muted small">No items</span>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if scatter %}
+<div class="insight-card">
+    <h5>📍 Popularity vs Profit per Plate</h5>
+    <canvas id="matrixChart" height="110"></canvas>
+    <small class="muted-note">X = quantity sold, Y = contribution margin per plate (selling price − ingredient cost).</small>
+</div>
+{% endif %}
+
+<div class="insight-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h5 class="mb-0">📋 Decision Table</h5>{{ export_buttons('menu-matrix', start_date, end_date, outlet=selected_outlet) }}</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr><th>Item</th><th>Outlet</th><th>Class</th><th>Qty Sold</th><th>Price</th><th>Food Cost</th><th>Food Cost %</th>
+                    <th>Margin / Plate</th><th>Total Margin</th><th>Waste %</th><th>Rating</th><th>Decision</th></tr>
+            </thead>
+            <tbody>
+            {% for r in rows %}
+                <tr>
+                    <td><strong>{{ r.item_name }}</strong></td>
+                    <td>{{ r.outlet_name }}</td>
+                    <td><span class="badge bg-{{ r.color }}">{{ r.label }}</span></td>
+                    <td>{{ r.quantity }} <small class="text-muted d-block">threshold {{ r.popularity_threshold }}</small></td>
+                    <td>₹{{ "%.2f"|format(r.price) }}</td>
+                    <td>{% if r.food_cost is none %}<span class="text-muted">Unknown</span>{% else %}₹{{ "%.2f"|format(r.food_cost) }}{% endif %}</td>
+                    <td>{{ value_or_dash(r.food_cost_pct, '%') }}</td>
+                    <td>{% if r.margin is none %}—{% else %}₹{{ "%.2f"|format(r.margin) }}{% endif %}
+                        {% if r.avg_margin is not none %}<small class="text-muted d-block">avg ₹{{ "%.2f"|format(r.avg_margin) }}</small>{% endif %}</td>
+                    <td>₹{{ "%.2f"|format(r.total_margin) }}</td>
+                    <td class="{% if r.waste is not none and r.waste >= 20 %}text-danger fw-semibold{% endif %}">{{ value_or_dash(r.waste, '%') }}</td>
+                    <td>{{ value_or_dash(r.rating, ' ★') }}</td>
+                    <td class="small" style="min-width:240px;">
+                        {{ r.action }}
+                        {% for n in r.notes %}<div class="text-muted">• {{ n }}</div>{% endfor %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="12" class="text-center text-muted py-4">No menu items.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    <strong>Method (menu engineering):</strong> analysed separately for each outlet. An item is <em>popular</em> when its
+    quantity sold is at least 70% of the outlet's average per item. It is <em>profitable</em> when its margin per plate
+    (price − recipe cost at the latest received ingredient prices) is at least the outlet's sales-weighted average margin.
+    Waste of 20%+ and food cost above 40% of price are added as extra warnings. This complements the existing
+    <a href="{{ url_for('menu_advisor') }}">Smart Menu Advisor</a>.
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% if scatter %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+    const points = {{ scatter|tojson }};
+    const colors = { STAR: '#198754', PLOWHORSE: '#0d6efd', PUZZLE: '#ffc107', DOG: '#dc3545' };
+    const names = { STAR: 'Star', PLOWHORSE: 'Plowhorse', PUZZLE: 'Puzzle', DOG: 'Dog' };
+    new Chart(document.getElementById('matrixChart'), {
+        type: 'scatter',
+        data: { datasets: Object.keys(colors).map(k => ({
+            label: names[k], backgroundColor: colors[k], pointRadius: 7,
+            data: points.filter(p => p.class === k).map(p => ({ x: p.x, y: p.y, label: p.label }))
+        })) },
+        options: {
+            plugins: { legend: { position: 'bottom' },
+                       tooltip: { callbacks: { label: c => c.raw.label + ': ' + c.raw.x + ' sold, ₹' + c.raw.y.toFixed(2) } } },
+            scales: { x: { title: { display: true, text: 'Quantity sold' }, beginAtZero: true },
+                      y: { title: { display: true, text: 'Margin per plate (₹)' } } }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

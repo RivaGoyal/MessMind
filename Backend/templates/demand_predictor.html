@@ -1,0 +1,172 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import kpi, value_or_dash with context %}
+
+{% block title %}Meal Demand Predictor{% endblock %}
+{% block heading %}📈 Meal Demand Predictor{% endblock %}
+{% block subheading %}Predict meals required using historical orders and attendance.{% endblock %}
+
+{% block content %}
+
+<form method="GET" action="{{ url_for('meal_demand_predictor') }}" class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Outlet</label>
+            <select name="outlet_id" class="form-select">
+                <option value="">All Outlets</option>
+                {% for outlet in outlets %}
+                <option value="{{ outlet.outlet_id }}" {% if selected_outlet == outlet.outlet_id %}selected{% endif %}>{{ outlet.outlet_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Predict for date</label>
+            <input type="date" name="target_date" class="form-control" value="{{ target_date }}" min="{{ today }}" max="{{ max_date }}">
+        </div>
+        <div class="col-md-auto">
+            <button class="btn btn-success">Predict</button>
+            <a href="{{ url_for('meal_preparation_planner', outlet_id=selected_outlet, target_date=target_date) }}"
+               class="btn btn-outline-success">Open Preparation Planner →</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">{{ kpi("Target Date", target_date, target_weekday) }}</div>
+    <div class="col-md-3">{{ kpi("Predicted Meals (plates)", summary.total_meals, "All outlets and meal types shown", "success") }}</div>
+    <div class="col-md-3">{{ kpi("Meal Types Forecast", summary.groups, summary.scheduled ~ " already scheduled") }}</div>
+    <div class="col-md-3">{{ kpi("Forecast Accuracy", value_or_dash(summary.accuracy, '%'), "Back-tested on recent sessions") }}</div>
+</div>
+
+<div class="insight-card">
+    <h5>🔮 Predictions by Outlet and Meal Type</h5>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Outlet</th>
+                    <th>Meal</th>
+                    <th>Predicted Meals</th>
+                    <th>Expected Range</th>
+                    <th>Predicted Orders</th>
+                    <th>Predicted Attendance</th>
+                    <th>Last Actual</th>
+                    <th>Confidence</th>
+                    <th>Accuracy</th>
+                    <th>Session</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for p in predictions %}
+                <tr>
+                    <td><strong>{{ p.outlet_name }}</strong></td>
+                    <td>{{ p.meal_name }}</td>
+                    <td class="fw-bold text-success fs-5">{{ p.meals.prediction|round|int }}</td>
+                    <td>{{ p.meals.low|round|int }} – {{ p.meals.high|round|int }}</td>
+                    <td>{{ p.orders.prediction|round|int if p.orders else '—' }}</td>
+                    <td>{{ p.attendance.prediction|round|int if p.attendance else '—' }}</td>
+                    <td>{{ p.last_actual }} <small class="text-muted d-block">{{ p.last_date }}</small></td>
+                    <td>
+                        <span class="badge {% if p.meals.confidence == 'High' %}bg-success{% elif p.meals.confidence == 'Medium' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                            {{ p.meals.confidence }}
+                        </span>
+                        <small class="text-muted d-block">{{ p.meals.samples }} sessions</small>
+                    </td>
+                    <td>{{ value_or_dash(p.accuracy, '%') }}</td>
+                    <td>
+                        {% if p.scheduled_session %}
+                            <span class="badge bg-success">Scheduled</span>
+                        {% else %}
+                            <span class="badge bg-light text-dark border">Not scheduled</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="10" class="text-center text-muted py-4">
+                    No completed meal sessions with orders yet. Predictions need past session data.
+                </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% if predictions %}
+<div class="insight-card">
+    <h5>📉 Recent Demand (last 14 sessions)</h5>
+    <canvas id="demandChart" height="110"></canvas>
+</div>
+{% endif %}
+
+{% if comparison %}
+<div class="insight-card">
+    <h5>🧪 Forecast Model Comparison (computed in SQL)</h5>
+    <p class="small text-muted">
+        Each model predicted the last 14 sessions of every outlet and meal using only the sessions before them
+        (<code>sp_forecast_model_comparison</code>). Accuracy = 100 − mean absolute percentage error.
+    </p>
+    {% if best_model %}
+    <div class="row g-3 mb-3">
+        {% for name, value in best_model.averages.items() %}
+        <div class="col-md-4">
+            <div class="kpi-card {% if name == best_model.winner %}border-success border-2{% endif %}">
+                <small>{{ name }}</small>
+                <h3 class="{% if name == best_model.winner %}text-success{% endif %}">{{ value }}%</h3>
+                {% if name == best_model.winner %}<small class="text-success fw-semibold">Most accurate — used by MessMind</small>{% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead class="table-light"><tr><th>Outlet</th><th>Meal</th><th>Sessions tested</th>
+                <th>Simple average</th><th>Weighted average</th><th>Weighted × weekday</th></tr></thead>
+            <tbody>
+            {% for c in comparison %}
+                {% set top = [c.simple_average, c.weighted_average, c.weighted_weekday]|max %}
+                <tr><td>{{ c.outlet_name }}</td><td>{{ c.meal_name }}</td><td>{{ c.tested_sessions }}</td>
+                    <td class="{% if c.simple_average == top %}fw-bold text-success{% endif %}">{{ c.simple_average }}%</td>
+                    <td class="{% if c.weighted_average == top %}fw-bold text-success{% endif %}">{{ c.weighted_average }}%</td>
+                    <td class="{% if c.weighted_weekday == top %}fw-bold text-success{% endif %}">{{ c.weighted_weekday }}%</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="alert alert-info">
+    <strong>How the prediction works:</strong> a weighted average of the last 8 sessions of the same outlet and meal type
+    (recent sessions count more), adjusted by a weekday factor when there is enough same-weekday history.
+    The range shows ± one standard deviation. Accuracy compares predictions against what actually happened
+    in the most recent sessions. Cancelled orders are excluded.
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% if predictions %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+    const trends = {{ predictions|map(attribute='trend')|list|tojson }};
+    const outletNames = {{ predictions|map(attribute='outlet_name')|list|tojson }};
+    const mealNames = {{ predictions|map(attribute='meal_name')|list|tojson }};
+    const groups = trends.map((t, i) => ({ trend: t, outlet_name: outletNames[i], meal_name: mealNames[i] }));
+    const palette = ['#176b52', '#d9a441', '#3b82f6', '#dc3545', '#6f42c1', '#20c997', '#fd7e14', '#6c757d'];
+    new Chart(document.getElementById('demandChart'), {
+        type: 'line',
+        data: {
+            labels: [...Array(14).keys()].map(i => 'Session ' + (i + 1)),
+            datasets: groups.slice(0, 8).map((g, i) => ({
+                label: g.outlet_name + ' - ' + g.meal_name,
+                data: g.trend.map(t => t.meals),
+                borderColor: palette[i % palette.length],
+                tension: 0.3, fill: false
+            }))
+        },
+        options: { plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, title: { display: true, text: 'Meals served' } } } }
+    });
+</script>
+{% endif %}
+{% endblock %}

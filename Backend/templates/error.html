@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MessMind | {{ title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+    <style>
+        body { min-height:100vh; margin:0; display:grid; place-items:center; padding:20px; background:#f5f6fa;
+               font-family:'Segoe UI', Arial, sans-serif; }
+        .error-card { width:min(100%,480px); background:#fff; border-radius:16px; padding:34px; text-align:center;
+                      box-shadow:0 12px 40px rgba(23,43,39,.1); }
+        .code { font-size:52px; font-weight:800; color:#d9a441; line-height:1; }
+        .btn-brand { background:#176b52; color:#fff; }
+        .btn-brand:hover { background:#125640; color:#fff; }
+    </style>
+</head>
+<body>
+<main class="error-card">
+    <div class="code mb-2">{{ code }}</div>
+    <h4>{{ title }}</h4>
+    <p class="text-muted">{{ message }}</p>
+    <button type="button" class="btn btn-outline-secondary me-2" onclick="history.back()">Go back</button>
+    {% if not public %}
+        <a href="{{ url_for('home') }}" class="btn btn-brand">Dashboard</a>
+    {% endif %}
+</main>
+</body>
+</html>

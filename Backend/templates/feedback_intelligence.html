@@ -1,0 +1,132 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import filter_bar, kpi, value_or_dash with context %}
+
+{% block title %}Customer Feedback Intelligence{% endblock %}
+{% block heading %}💬 Customer Feedback Intelligence{% endblock %}
+{% block subheading %}Sentiment, common complaints and actionable insights.{% endblock %}
+
+{% block content %}
+
+{{ filter_bar('feedback_intelligence', outlets, selected_outlet, start_date, end_date, today) }}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">{{ kpi("Feedback Received", summary.total, summary.with_comments ~ " with comments") }}</div>
+    <div class="col-md-3">{{ kpi("Average Rating", value_or_dash(summary.avg_rating, ' ★')) }}</div>
+    <div class="col-md-3">{{ kpi("Positive Sentiment", summary.positive ~ "%", none, "success") }}</div>
+    <div class="col-md-3">{{ kpi("Negative Sentiment", summary.negative ~ "%", none, "danger") }}</div>
+</div>
+
+<div class="insight-card">
+    <h5>🎯 Actionable Insights</h5>
+    {% for i in insights %}<div class="alert alert-light border py-2 mb-2">💡 {{ i }}</div>{% endfor %}
+    <a href="{{ url_for('feedback') }}" class="btn btn-sm btn-outline-secondary">Open full feedback list</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="insight-card h-100">
+            <h5>😊 Sentiment Split</h5>
+            {% if summary.total %}<canvas id="sentimentChart" height="220"></canvas>{% else %}<p class="text-muted">No feedback.</p>{% endif %}
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="insight-card h-100">
+            <h5>🔍 Common Themes & Complaints</h5>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Theme</th><th>Mentions</th><th>Negative</th><th>Avg Rating</th><th>Suggested Action</th></tr></thead>
+                <tbody>
+                {% for t in themes %}
+                    <tr>
+                        <td><strong>{{ t.theme }}</strong></td>
+                        <td>{{ t.mentions }}</td>
+                        <td class="{% if t.negative_share >= 50 %}text-danger fw-semibold{% endif %}">{{ t.negative }} ({{ t.negative_share }}%)</td>
+                        <td>{{ t.avg_rating }} ★</td>
+                        <td class="small">{{ t.action }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="text-muted">No themes detected in comments.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-lg-6">
+        <div class="insight-card h-100">
+            <h5>🍲 Item Ratings</h5>
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Item</th><th>Outlet</th><th>Reviews</th><th>Avg</th><th>Negative</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for r in item_rows %}
+                    <tr>
+                        <td>{{ r.item_name }}</td><td>{{ r.outlet_name }}</td><td>{{ r.reviews }}</td><td>{{ r.avg_rating }} ★</td><td>{{ r.negative_share }}%</td>
+                        <td><span class="badge {% if r.status == 'Needs attention' %}bg-danger{% elif r.status == 'Customer favourite' %}bg-success{% else %}bg-secondary{% endif %}">{{ r.status }}</span></td>
+                    </tr>
+                {% else %}<tr><td colspan="6" class="text-muted">No item-level feedback.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="insight-card h-100">
+            <h5>📈 Weekly Average Rating</h5>
+            {% if weeks %}<canvas id="ratingChart" height="170"></canvas>{% else %}<p class="text-muted">No feedback.</p>{% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="insight-card mt-3">
+    <h5>🚩 Negative Feedback Needing Attention</h5>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead class="table-light"><tr><th>Date</th><th>Customer</th><th>Outlet</th><th>Item / Meal</th><th>Rating</th><th>Comment</th><th>Themes</th></tr></thead>
+            <tbody>
+            {% for f in attention %}
+                <tr>
+                    <td class="small">{{ f.feedback_date.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ f.customer_name }}</td>
+                    <td>{{ f.outlet_name }}</td>
+                    <td>{{ f.item_name or '—' }}<small class="text-muted d-block">{{ f.meal_name or '' }}</small></td>
+                    <td class="text-danger fw-semibold">{{ f.rating }} ★</td>
+                    <td class="small">{{ f.comments or '—' }}</td>
+                    <td>{% for t in f.themes %}<span class="badge bg-light text-dark border">{{ t }}</span> {% endfor %}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="text-muted text-center">No negative feedback in this period. 🎉</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    <strong>How sentiment works:</strong> each review combines its star rating (60%) with a keyword-based reading of the
+    comment (40%), including simple negation handling such as "not good". Themes are detected from keywords
+    (for example "cold", "stale", "slow", "portion", "price"). This runs fully offline with no external AI service.
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+    {% if summary.total %}
+    new Chart(document.getElementById('sentimentChart'), {
+        type: 'doughnut',
+        data: { labels: ['Positive', 'Neutral', 'Negative'],
+                datasets: [{ data: [{{ sentiment_counts.Positive }}, {{ sentiment_counts.Neutral }}, {{ sentiment_counts.Negative }}],
+                             backgroundColor: ['#198754', '#adb5bd', '#dc3545'] }] },
+        options: { plugins: { legend: { position: 'bottom' } } }
+    });
+    {% endif %}
+    {% if weeks %}
+    new Chart(document.getElementById('ratingChart'), {
+        type: 'line',
+        data: { labels: {{ weeks|tojson }}, datasets: [{ label: 'Average rating', data: {{ weekly_rating|tojson }}, borderColor: '#d9a441', tension: .3 }] },
+        options: { plugins: { legend: { display: false } }, scales: { y: { min: 1, max: 5 } } }
+    });
+    {% endif %}
+</script>
+{% endblock %}

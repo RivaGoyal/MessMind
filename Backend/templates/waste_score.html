@@ -1,0 +1,94 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import filter_bar, value_or_dash, export_buttons with context %}
+
+{% block title %}Waste Reduction Score{% endblock %}
+{% block heading %}♻️ Waste Reduction Score{% endblock %}
+{% block subheading %}How effectively each outlet reduces food waste.{% endblock %}
+
+{% block content %}
+<div class="text-end mb-3">{{ export_buttons('waste-scores', start_date, end_date) }}</div>
+
+{{ filter_bar('waste_reduction_score', none, none, start_date, end_date, today) }}
+
+<div class="insight-card d-flex align-items-center gap-4 flex-wrap">
+    {% set overall_grade = grade_for(overall) %}
+    <div class="score-ring" style="--score: {{ overall or 0 }}; --ring-color: {% if (overall or 0) >= 70 %}#198754{% elif (overall or 0) >= 55 %}#ffc107{% else %}#dc3545{% endif %};">
+        <span>{{ value_or_dash(overall) }}</span>
+    </div>
+    <div>
+        <h5 class="mb-1">Organisation Waste Reduction Score</h5>
+        <p class="mb-1">Grade <span class="badge bg-{{ grade_color(overall_grade) }}">{{ overall_grade }}</span>
+            · average of all outlets with waste records from {{ start_date }} to {{ end_date }}</p>
+        <small class="text-muted">Score = 80% waste efficiency (100 at 0% waste, 0 at 40%+) + 20% improvement versus the previous period of equal length.</small>
+    </div>
+</div>
+
+<div class="row g-3 mb-2">
+{% for r in rows %}
+    <div class="col-lg-6">
+        <div class="insight-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h5 class="mb-1">{{ r.outlet_name }}</h5>
+                    {% if r.data %}
+                    <small class="text-muted">Prepared {{ r.data.prepared|round(1) }} · Wasted {{ r.data.wasted|round(1) }}</small>
+                    {% endif %}
+                </div>
+                {% if r.data %}
+                <div class="text-end">
+                    <div class="fs-2 fw-bold">{{ r.data.score }}</div>
+                    <span class="badge bg-{{ grade_color(r.data.grade) }}">Grade {{ r.data.grade }}</span>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if r.data %}
+            <div class="row text-center my-3">
+                <div class="col"><small class="text-muted d-block">Waste now</small><strong class="{% if r.data.percentage >= 20 %}text-danger{% endif %}">{{ r.data.percentage }}%</strong></div>
+                <div class="col"><small class="text-muted d-block">Previous period</small><strong>{{ value_or_dash(r.data.previous_percentage, '%') }}</strong></div>
+                <div class="col"><small class="text-muted d-block">Change</small>
+                    {% if r.data.change is none %}<strong>—</strong>
+                    {% else %}<strong class="{% if r.data.change > 0 %}text-danger{% elif r.data.change < 0 %}text-success{% endif %}">{{ '+' if r.data.change > 0 }}{{ r.data.change }} pts</strong>{% endif %}
+                </div>
+                <div class="col"><small class="text-muted d-block">Efficiency / Trend</small><strong>{{ r.data.efficiency }} / {{ r.data.trend }}</strong></div>
+            </div>
+
+            {% if r.contributors %}
+            <small class="fw-semibold">Top waste contributors</small>
+            <ul class="small mb-2">
+                {% for c in r.contributors %}<li>{{ c.item_name }} — {{ c.wasted|round(1) }} wasted ({{ c.percentage }}%)</li>{% endfor %}
+            </ul>
+            {% endif %}
+
+            {% for tip in r.tips %}<div class="alert alert-light border py-2 mb-1 small">💡 {{ tip }}</div>{% endfor %}
+            {% else %}
+            <p class="text-muted mt-3 mb-0">No food waste records in this period. Record prepared, consumed and wasted quantities to get a score.</p>
+            {% endif %}
+        </div>
+    </div>
+{% endfor %}
+</div>
+
+{% if chart_series %}
+<div class="insight-card">
+    <h5>📉 Weekly Waste % by Outlet</h5>
+    <canvas id="wasteTrend" height="95"></canvas>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+{% if chart_series %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+    const palette = ['#176b52', '#d9a441', '#3b82f6', '#dc3545', '#6f42c1', '#20c997'];
+    new Chart(document.getElementById('wasteTrend'), {
+        type: 'line',
+        data: { labels: {{ weeks|tojson }},
+                datasets: {{ chart_series|tojson }}.map((s, i) => ({ ...s, borderColor: palette[i % palette.length], tension: .3, spanGaps: true })) },
+        options: { plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, title: { display: true, text: 'Waste %' } } } }
+    });
+</script>
+{% endif %}
+{% endblock %}

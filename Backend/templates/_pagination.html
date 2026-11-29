@@ -1,0 +1,36 @@
+{# Server-side search box and page navigation shared by list pages #}
+
+{% macro search_box(endpoint, q, placeholder, hidden={}, input_id=None) %}
+<form method="GET" action="{{ url_for(endpoint) }}" class="d-flex gap-2" role="search">
+    {% for name, value in hidden.items() %}{% if value is not none %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
+    <input type="search" name="q" value="{{ q or '' }}" class="form-control" style="max-width:260px;"
+           placeholder="{{ placeholder }}" maxlength="100" {% if input_id %}id="{{ input_id }}"{% endif %}>
+    <button class="btn btn-outline-success">Search</button>
+    {% if q %}<a class="btn btn-outline-secondary" href="{{ url_for(endpoint, **hidden) }}">Clear</a>{% endif %}
+</form>
+{% endmacro %}
+
+{% macro pager(endpoint, pagination, args={}) %}
+{% if pagination.pages > 1 %}
+<nav class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2" aria-label="Pages">
+    <small class="text-muted">
+        Showing {{ pagination.first }}–{{ pagination.last }} of {{ pagination.total }}
+    </small>
+    <ul class="pagination pagination-sm mb-0">
+        <li class="page-item {% if pagination.page <= 1 %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for(endpoint, page=pagination.page - 1, **args) }}">‹ Previous</a>
+        </li>
+        {% for p in pagination.window %}
+            {% if p is none %}<li class="page-item disabled"><span class="page-link">…</span></li>
+            {% else %}<li class="page-item {% if p == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for(endpoint, page=p, **args) }}">{{ p }}</a></li>{% endif %}
+        {% endfor %}
+        <li class="page-item {% if pagination.page >= pagination.pages %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for(endpoint, page=pagination.page + 1, **args) }}">Next ›</a>
+        </li>
+    </ul>
+</nav>
+{% elif pagination.total %}
+<small class="text-muted d-block mt-2">{{ pagination.total }} record(s)</small>
+{% endif %}
+{% endmacro %}

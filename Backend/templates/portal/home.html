@@ -1,0 +1,102 @@
+{% extends "portal/base.html" %}
+{% from "portal/_macros.html" import status_pill, pay_pill, order_card %}
+
+{% block title %}Home{% endblock %}
+{% block appbar %}{% endblock %}
+
+{% block content %}
+{% set first_name = (profile.customer_name or 'there').split(' ')[0] %}
+<section class="pm-hero">
+    <div class="top">
+        <div class="pm-brand"><span class="mark">M</span>MessMind</div>
+        <a class="pm-avatar" href="{{ url_for('portal_profile') }}" aria-label="Profile">{{ first_name[:1]|upper }}</a>
+    </div>
+    <div class="hello" id="greeting">Hello</div>
+    <h2>{{ first_name }} 👋</h2>
+    <div class="place">📍 {{ profile.outlet_name }} · {{ profile.organization_name }}</div>
+</section>
+
+<div class="pm-card pm-hero-card">
+    <div class="pm-stats">
+        <div class="pm-stat"><div class="v">{{ (stats.orders_this_month or 0)|int }}</div><div class="l">Orders this month</div></div>
+        <div class="pm-stat"><div class="v">{{ stats.total_spent|rupees }}</div><div class="l">Total spent</div></div>
+        <div class="pm-stat"><div class="v">{{ (stats.reviews_given or 0)|int }}</div><div class="l">Reviews given</div></div>
+    </div>
+</div>
+
+<div class="pm-actions">
+    <a class="pm-action" href="{{ url_for('portal_menu') }}"><span class="ic g">🍛</span>Order food</a>
+    <a class="pm-action" href="{{ url_for('portal_orders') }}"><span class="ic b">🧾</span>My orders</a>
+    <a class="pm-action" href="{{ url_for('portal_reviews') }}"><span class="ic y">⭐</span>Rate meals
+        {% if stats.to_review %}<span class="pm-badge-dot">{{ stats.to_review if stats.to_review < 100 else '99+' }}</span>{% endif %}</a>
+    <a class="pm-action" href="{{ url_for('portal_profile') }}"><span class="ic r">👤</span>Profile</a>
+</div>
+
+{% if live %}
+<div class="pm-section-title"><h3>Your orders right now</h3><a href="{{ url_for('portal_orders') }}">See all</a></div>
+{% for o in live %}
+    {{ order_card(o) }}
+{% endfor %}
+{% endif %}
+
+<div class="pm-section-title">
+    <h3>Order for</h3>
+    <a href="{{ url_for('portal_menu') }}">Full menu</a>
+</div>
+<div class="pm-scroll-x">
+    <a class="pm-slot now" href="{{ url_for('portal_menu', slot='now') }}">
+        <div class="when">⚡ RIGHT NOW</div>
+        <div class="meal">Order now</div>
+        <div class="time">Ready as soon as possible</div>
+    </a>
+    {% for s in slots %}
+    <a class="pm-slot" href="{{ url_for('portal_menu', slot=s.session_id) }}">
+        <div class="when">{{ s.slot_label }}</div>
+        <div class="meal">{{ s.meal_name }}</div>
+        <div class="time">{{ s.start_time or '' }}{% if s.end_time %} – {{ s.end_time }}{% endif %}</div>
+    </a>
+    {% endfor %}
+</div>
+
+{% if stats.favourite_item %}
+<div class="pm-card flat" style="display:flex;align-items:center;gap:12px;margin-top:6px;">
+    <div style="font-size:34px;">❤️</div>
+    <div style="flex:1;">
+        <div class="pm-tiny pm-muted" style="font-weight:700;letter-spacing:.4px;">YOUR FAVOURITE</div>
+        <div style="font-weight:750;font-size:16px;">{{ stats.favourite_item }}</div>
+    </div>
+    <a class="pm-btn sm light" href="{{ url_for('portal_menu') }}">Order</a>
+</div>
+{% endif %}
+
+{% if stats.to_review %}
+<a class="pm-banner warn" href="{{ url_for('portal_reviews') }}" style="text-decoration:none;">
+    <span class="e">⭐</span>
+    <span style="flex:1;">You have {{ stats.to_review|int }} meal{{ "s" if stats.to_review != 1 }} to rate.
+        <span class="pm-small" style="display:block;font-weight:500;">It takes 5 seconds and helps the kitchen.</span></span>
+    <span>›</span>
+</a>
+{% endif %}
+
+<div class="pm-card pm-install">
+    <div style="display:flex;gap:12px;align-items:center;">
+        <img src="{{ url_for('static', filename='portal/icon-192.png') }}" width="48" height="48" alt="" style="border-radius:12px;">
+        <div style="flex:1;"><b>Install MessMind</b><div class="pm-small pm-muted">Open it like an app from your home screen.</div></div>
+        <button class="pm-btn sm" data-install>Install</button>
+    </div>
+</div>
+<div class="pm-card pm-install-ios">
+    <b>📲 Add MessMind to your home screen</b>
+    <div class="pm-small pm-muted mt-1">Tap <b>Share</b> <span style="font-size:16px;">⎋</span> in Safari, then <b>Add to Home Screen</b>.</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var h = new Date().getHours();
+    document.getElementById("greeting").textContent =
+        h < 5 ? "Up late?" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+})();
+</script>
+{% endblock %}

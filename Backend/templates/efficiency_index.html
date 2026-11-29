@@ -1,0 +1,75 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import filter_bar, value_or_dash, score_bar, export_buttons with context %}
+
+{% block title %}MessMind Efficiency Index{% endblock %}
+{% block heading %}⚡ MessMind Efficiency Index{% endblock %}
+{% block subheading %}One combined efficiency score for every outlet.{% endblock %}
+
+{% block content %}
+<div class="text-end mb-3">{{ export_buttons('efficiency-index', start_date, end_date) }}</div>
+
+{{ filter_bar('efficiency_index', none, none, start_date, end_date, today) }}
+
+<div class="insight-card d-flex align-items-center gap-4 flex-wrap">
+    <div class="score-ring" style="--score: {{ overall or 0 }}; --ring-color: {% if (overall or 0) >= 70 %}#198754{% elif (overall or 0) >= 55 %}#ffc107{% else %}#dc3545{% endif %};">
+        <span>{{ value_or_dash(overall) }}</span>
+    </div>
+    <div class="flex-grow-1" style="flex-basis:0; min-width:280px;">
+        <h5 class="mb-1">Organisation Efficiency Index <span class="badge bg-{{ grade_color(overall_grade) }}">Grade {{ overall_grade }}</span></h5>
+        <p class="text-muted small mb-2">{{ start_date }} to {{ end_date }} · average of every outlet's components</p>
+        <div class="row">
+            {% for c in overall_components %}
+            <div class="col-md-6 mb-1">
+                <div class="row align-items-center">
+                    <div class="col-6 small"><a href="{{ url_for(c.endpoint) }}" class="text-decoration-none">{{ c.label }}</a> <span class="text-muted">({{ c.weight }}%)</span></div>
+                    <div class="col-6">{{ score_bar(c.value) }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+{% for r in rows %}
+    <div class="col-lg-6">
+        <div class="insight-card h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <h5 class="mb-0">{{ loop.index }}. {{ r.outlet_name }}</h5>
+                    <small class="text-muted">{{ r.city or '' }} · data coverage {{ r.coverage }}% of weights</small>
+                </div>
+                <div class="text-end">
+                    <div class="fs-2 fw-bold">{{ value_or_dash(r.index) }}</div>
+                    <span class="badge bg-{{ grade_color(r.grade) }}">Grade {{ r.grade }}</span>
+                </div>
+            </div>
+            <hr>
+            {% for c in r.components %}
+            <div class="row align-items-center mb-2">
+                <div class="col-6 small">{{ c.label }} <span class="text-muted">({{ c.weight }}%)</span></div>
+                <div class="col-6">{{ score_bar(c.value) }}</div>
+            </div>
+            {% endfor %}
+            {% if r.weakest %}
+            <div class="alert alert-light border small mb-0 mt-2">
+                💡 Biggest improvement opportunity: <strong>{{ r.weakest.label }}</strong> ({{ r.weakest.value }}).
+                <a href="{{ url_for(r.weakest.endpoint) }}">Open {{ r.weakest.label }} →</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+{% endfor %}
+</div>
+
+<div class="alert alert-info mt-2">
+    <strong>How the index is built (0–100):</strong>
+    {% for key, label, weight, endpoint in components %}{{ label }} {{ weight }}%{{ ', ' if not loop.last else '.' }}{% endfor %}
+    Waste reduction uses the Waste Reduction Score; satisfaction = average rating ÷ 5; fulfilment = 100 − cancellation rate;
+    inventory health = % of ingredients above reorder level; staff attendance from attendance records; forecast accuracy
+    from the Meal Demand Predictor's back-test. Missing components are skipped and the weights re-balanced, so check
+    "data coverage" before comparing outlets.
+    Grades: A ≥ 85, B ≥ 70, C ≥ 55, D ≥ 40, E below 40.
+</div>
+
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "portal/base.html" %}
+{% from "portal/_macros.html" import status_pill, pay_pill %}
+
+{% block title %}Order #{{ order.order_id }}{% endblock %}
+{% block back %}<a class="pm-icon-btn" href="{{ url_for('portal_orders') }}" aria-label="Back">‹</a>{% endblock %}
+{% block heading %}Order #{{ order.order_id }}{% endblock %}
+{% block subheading %}{{ order.order_datetime.strftime('%d %b %Y, %I:%M %p') if order.order_datetime }}{% endblock %}
+
+{% block content %}
+{% if just_paid and order.payment_status == 'PAID' %}
+<div class="pm-card pm-success">
+    <div class="pm-tick">✓</div>
+    <h3 style="font-weight:800;font-size:21px;margin:4px 0;">Payment successful</h3>
+    <div class="pm-muted">{{ order.total_amount|rupees }} paid by {{ payment_methods[order.payment_method][1] if order.payment_method in payment_methods else order.payment_method }}</div>
+    <div class="mt-2"><span class="pm-receipt-ref">{{ order.reference_no }}</span></div>
+    {% if order.is_demo %}<div class="pm-tiny pm-muted mt-2">Demo payment - no money was charged.</div>{% endif %}
+</div>
+{% elif just_placed %}
+<div class="pm-card pm-success">
+    <div class="pm-tick">🎉</div>
+    <h3 style="font-weight:800;font-size:21px;margin:4px 0;">Order placed!</h3>
+    <div class="pm-muted">The kitchen has received your order.</div>
+</div>
+{% endif %}
+
+<div class="pm-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <b style="font-size:16px;">Order status</b>
+        <span id="statusPill">{{ status_pill(order.order_status) }}</span>
+    </div>
+    {% if order.order_status == 'CANCELLED' %}
+    <div class="pm-banner warn" style="margin:0;"><span class="e">🚫</span>This order was cancelled.</div>
+    {% else %}
+    {% set step = {'PLACED': 1, 'PREPARING': 2, 'COMPLETED': 3}.get(order.order_status, 1) %}
+    <div class="pm-track" id="tracker" data-step="{{ step }}">
+        <div class="bar" style="width:calc({{ (step - 1) * 50 }}% - {{ (step - 1) * 16 }}px);"></div>
+        <div class="pm-step {{ 'done' if step > 1 else 'current' }}"><div class="dot">{{ '✓' if step > 1 else '📝' }}</div><div class="t">Placed</div></div>
+        <div class="pm-step {{ 'done' if step > 2 else ('current' if step == 2 else '') }}"><div class="dot">{{ '✓' if step > 2 else '👨‍🍳' }}</div><div class="t">Preparing</div></div>
+        <div class="pm-step {{ 'done current' if step == 3 else '' }}"><div class="dot">{{ '✓' if step == 3 else '🍽️' }}</div><div class="t">{{ 'Served' if order.order_type == 'DINE_IN' else 'Ready' }}</div></div>
+    </div>
+    {% if order.order_status in ('PLACED', 'PREPARING') %}
+    <div class="pm-tiny pm-muted text-center mt-2"><span class="pm-live-dot" style="color:var(--pm-green);"></span> Updates automatically</div>
+    {% endif %}
+    {% endif %}
+</div>
+
+<div class="pm-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <b style="font-size:16px;">{{ order_types.get(order.order_type, order.order_type) }}</b>
+        <span class="pm-small pm-muted">{{ order.outlet_name }}</span>
+    </div>
+    {% if order.meal_name %}
+    <div class="pm-small pm-muted mt-1">For {{ order.meal_name }}, {{ order.service_date.strftime('%a %d %b') if order.service_date }} · {{ order.start_time }}–{{ order.end_time }}</div>
+    {% endif %}
+    <div class="mt-2">
+        {% for l in lines %}
+        <div class="pm-line">
+            <span class="n">{{ l.item_name }} <span class="pm-muted">× {{ l.quantity }}</span></span>
+            <span class="p">{{ l.line_total|rupees }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="pm-bill mt-2">
+        <div class="r total"><span>Total</span><span>{{ order.total_amount|rupees }}</span></div>
+    </div>
+</div>
+
+<div class="pm-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+        <b style="font-size:16px;">Payment</b>
+        <span id="payPill">{{ pay_pill(order.payment_status, order.payment_method) }}</span>
+    </div>
+    {% if order.payment_status == 'PAID' %}
+    <div class="pm-small pm-muted mt-2">Reference <span class="pm-receipt-ref">{{ order.reference_no }}</span><br>
+        {{ order.paid_at.strftime('%d %b %Y, %I:%M %p') if order.paid_at }}{% if order.is_demo %} · demo payment{% endif %}</div>
+    {% elif order.payment_status == 'REFUNDED' %}
+    <div class="pm-small pm-muted mt-2">The demo payment {{ order.reference_no }} was refunded when the order was cancelled.</div>
+    {% elif order.payment_status == 'UNPAID' %}
+    <div class="pm-small pm-muted mt-2 mb-3">Pay now to skip the queue at the counter.</div>
+    <a class="pm-btn gold" href="{{ url_for('portal_pay', order_id=order.order_id) }}">Pay {{ order.total_amount|rupees }} now</a>
+    {% endif %}
+</div>
+
+<div class="pm-btn-row">
+    {% if order.order_status != 'CANCELLED' %}
+    <a class="pm-btn light" href="{{ url_for('portal_menu', reorder=order.order_id) }}">🔁 Order again</a>
+    {% endif %}
+    {% if order.order_status == 'COMPLETED' and not order.my_rating %}
+    <a class="pm-btn" href="{{ url_for('portal_reviews', order_id=order.order_id) }}">⭐ Rate this meal</a>
+    {% elif order.my_rating %}
+    <div class="pm-btn ghost" style="cursor:default;">Your rating: <span class="pm-stars">{{ '★' * order.my_rating }}</span></div>
+    {% endif %}
+</div>
+
+{% if order.order_status == 'PLACED' %}
+<form method="POST" action="{{ url_for('portal_cancel_order', order_id=order.order_id) }}" class="mt-3" data-once
+      onsubmit="return confirm('Cancel this order?{{ ' Your demo payment will be refunded.' if order.payment_status == 'PAID' else '' }}');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="pm-btn danger">Cancel order</button>
+    <p class="pm-tiny pm-muted text-center mt-1 mb-0">You can cancel until the kitchen starts preparing it.</p>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if order.order_status in ('PLACED', 'PREPARING') %}
+<script>
+(function () {
+    var known = {{ {'o': order.order_status, 'p': order.payment_status}|tojson }};
+    var url = {{ url_for('portal_order_status', order_id=order.order_id)|tojson }};
+    var timer = setInterval(function () {
+        if (document.hidden) { return; }
+        fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                if (!data) { return; }
+                if (data.order_status !== known.o || data.payment_status !== known.p) {
+                    clearInterval(timer);
+                    MM.vibrate([30, 60, 30]);
+                    location.replace(location.pathname);
+                }
+            })
+            .catch(function () {});
+    }, 15000);
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import filter_bar, kpi, value_or_dash, score_bar, export_buttons with context %}
+
+{% block title %}Staff Attendance Insights{% endblock %}
+{% block heading %}👥 Staff Attendance Insights{% endblock %}
+{% block subheading %}Attendance trends, absenteeism and attendance performance.{% endblock %}
+
+{% block content %}
+
+{{ filter_bar('staff_attendance_insights', outlets, selected_outlet, start_date, end_date, today) }}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-2">{{ kpi("Attendance Rate", summary.rate ~ "%", none, "success") }}</div>
+    <div class="col-md-2">{{ kpi("Absenteeism", summary.absenteeism ~ "%", none, "danger" if summary.absenteeism >= 10 else none) }}</div>
+    <div class="col-md-2">{{ kpi("Late Arrivals", summary.late) }}</div>
+    <div class="col-md-2">{{ kpi("Staff Flagged", summary.flagged, none, "warning" if summary.flagged else none) }}</div>
+    <div class="col-md-2">{{ kpi("Records", summary.marked, summary.staff ~ " staff") }}</div>
+    <div class="col-md-2">{{ kpi("Days Recorded", summary.coverage ~ "%", "of days in period") }}</div>
+</div>
+
+{% if days %}
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="insight-card h-100">
+            <h5>📈 Daily Attendance Rate</h5>
+            <canvas id="attendanceChart" height="120"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="insight-card h-100">
+            <h5>📌 Status Distribution</h5>
+            <canvas id="statusChart" height="200"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="insight-card mt-3">
+    <h5>🗓️ Absence by Weekday</h5>
+    <table class="table table-sm align-middle">
+        <thead><tr><th>Day</th><th>Records</th><th>Absent</th><th>Absence Rate</th></tr></thead>
+        <tbody>{% for w in weekday_rows %}<tr><td>{{ w.day }}</td><td>{{ w.marked }}</td><td>{{ w.absent }}</td>
+            <td class="{% if worst_day and w.day == worst_day.day and w.rate > 0 %}text-danger fw-semibold{% endif %}">{{ w.rate }}%</td></tr>{% endfor %}</tbody>
+    </table>
+    {% if worst_day and worst_day.rate > 0 %}<small class="muted-note">Highest absence on {{ worst_day.day }} ({{ worst_day.rate }}%). Plan backup staff for this day.</small>{% endif %}
+</div>
+{% endif %}
+
+<div class="insight-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h5 class="mb-0">🧑‍🍳 Staff Attendance Performance</h5>{{ export_buttons('staff-attendance', start_date, end_date, outlet=selected_outlet) }}</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr><th>Staff</th><th>Outlet</th><th>Records</th><th>Present</th><th>Late</th><th>Half Day</th><th>Leave</th><th>Absent</th>
+                    <th>Attendance</th><th>Avg Hours</th><th>Performance</th><th>Flags</th></tr>
+            </thead>
+            <tbody>
+            {% for s in staff_rows %}
+                <tr>
+                    <td><strong>{{ s.staff_name }}</strong><small class="text-muted d-block">{{ s.designation or '' }}</small></td>
+                    <td>{{ s.outlet_name }}</td>
+                    <td>{{ s.marked }}</td>
+                    <td>{{ s.present }}</td>
+                    <td>{{ s.late }}</td>
+                    <td>{{ s.half_day }}</td>
+                    <td>{{ s.leave }}</td>
+                    <td class="{% if s.absent_rate >= 15 %}text-danger fw-semibold{% endif %}">{{ s.absent }} ({{ s.absent_rate }}%)</td>
+                    <td style="min-width:120px;">{{ score_bar(s.rate) }}</td>
+                    <td>{{ value_or_dash(s.avg_hours, ' h') }}</td>
+                    <td><span class="badge {% if s.performance == 'Excellent' %}bg-success{% elif s.performance == 'Good' %}bg-primary{% elif s.performance == 'Poor' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ s.performance }}</span></td>
+                    <td>{% for f in s.flags %}<span class="badge bg-danger-subtle text-danger border border-danger-subtle">{{ f }}</span> {% else %}<span class="text-muted">—</span>{% endfor %}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="12" class="text-center text-muted py-4">No attendance records in this period.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    Attendance rate counts PRESENT and LATE as attended, HALF_DAY as half, and ABSENT / ON_LEAVE as not attended.
+    Staff are flagged for 15%+ absence, 3+ late arrivals or an absence streak of 3+ consecutive records.
+    Average hours use check-in and check-out times.
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% if days %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+    new Chart(document.getElementById('attendanceChart'), {
+        type: 'line',
+        data: { labels: {{ days|tojson }}, datasets: [{ label: 'Attendance %', data: {{ daily_rate|tojson }}, borderColor: '#176b52', tension: .3, fill: false }] },
+        options: { plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100 } } }
+    });
+    const statusCounts = {{ status_counts|tojson }};
+    new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: { labels: Object.keys(statusCounts),
+                datasets: [{ data: Object.values(statusCounts), backgroundColor: ['#198754', '#dc3545', '#ffc107', '#0dcaf0', '#6c757d', '#6f42c1'] }] },
+        options: { plugins: { legend: { position: 'bottom' } } }
+    });
+</script>
+{% endif %}
+{% endblock %}

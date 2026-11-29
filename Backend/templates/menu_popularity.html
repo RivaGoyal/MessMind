@@ -1,0 +1,94 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import filter_bar, kpi, value_or_dash, export_buttons with context %}
+
+{% block title %}Menu Popularity Ranking{% endblock %}
+{% block heading %}🏆 Menu Popularity Ranking{% endblock %}
+{% block subheading %}Ranked menu items with comparison against the previous period.{% endblock %}
+
+{% block content %}
+
+{{ filter_bar('menu_popularity_ranking', outlets, selected_outlet, start_date, end_date, today) }}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">{{ kpi("Most Popular", summary.top.item_name if summary.top else "—", (summary.top.quantity ~ " sold") if summary.top else none, "success") }}</div>
+    <div class="col-md-3">{{ kpi("Items Sold", summary.sold_items ~ " / " ~ summary["items"], summary.not_sold ~ " not sold") }}</div>
+    <div class="col-md-3">{{ kpi("Climbing Rank", summary.risers, "Better rank than previous period", "success") }}</div>
+    <div class="col-md-3">{{ kpi("Falling Rank", summary.fallers, "Lower rank than previous period", "danger" if summary.fallers else none) }}</div>
+</div>
+
+{% if chart_labels %}
+<div class="insight-card">
+    <h5>📊 Top 10 — This Period vs Previous Period</h5>
+    <canvas id="popularityChart" height="100"></canvas>
+</div>
+{% endif %}
+
+<div class="insight-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h5 class="mb-0">🏅 Full Ranking</h5>{{ export_buttons('menu-popularity', start_date, end_date, outlet=selected_outlet) }}</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr><th>Rank</th><th>Change</th><th>Item</th><th>Outlet</th><th>Category</th><th>Qty Sold</th><th>Share</th>
+                    <th>Revenue</th><th>Orders</th><th>Growth</th><th>Rating</th><th>Popularity Index</th></tr>
+            </thead>
+            <tbody>
+            {% for r in rows %}
+                <tr>
+                    <td class="fs-5 fw-bold">{{ ('#' ~ r.rank) if r.rank else '—' }}</td>
+                    <td>
+                        {% if r.rank_change is none %}{% if r.rank and not r.previous_rank %}<span class="badge bg-info text-dark">NEW</span>{% else %}—{% endif %}
+                        {% elif r.rank_change > 0 %}<span class="text-success fw-semibold">▲ {{ r.rank_change }}</span>
+                        {% elif r.rank_change < 0 %}<span class="text-danger fw-semibold">▼ {{ -r.rank_change }}</span>
+                        {% else %}<span class="text-muted">=</span>{% endif %}
+                    </td>
+                    <td><strong>{{ r.item_name }}</strong>{% if not r.is_available %} <span class="badge bg-secondary">Unavailable</span>{% endif %}</td>
+                    <td>{{ r.outlet_name }}</td>
+                    <td>{{ r.category or '—' }}</td>
+                    <td>{{ r.quantity }}</td>
+                    <td>{{ r.share }}%</td>
+                    <td>₹{{ "%.2f"|format(r.revenue) }}</td>
+                    <td>{{ r.orders }}</td>
+                    <td>{% if r.growth is none %}—{% else %}<span class="{% if r.growth > 0 %}text-success{% elif r.growth < 0 %}text-danger{% endif %}">{{ '+' if r.growth > 0 }}{{ r.growth }}%</span>{% endif %}</td>
+                    <td>{{ value_or_dash(r.rating, ' ★') }}{% if r.reviews %} <small class="text-muted">({{ r.reviews }})</small>{% endif %}</td>
+                    <td><div class="progress" style="min-width:80px;"><div class="progress-bar bg-success" style="width: {{ r.index }}%"></div></div><small>{{ r.index }}</small></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="12" class="text-center text-muted py-4">No menu items.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="insight-card">
+    <h5>🗂️ Category Ranking</h5>
+    <table class="table table-sm align-middle">
+        <thead><tr><th>Category</th><th>Items</th><th>Quantity</th><th>Share</th><th>Revenue</th></tr></thead>
+        <tbody>{% for c in category_rows %}<tr><td><strong>{{ c.category }}</strong></td><td>{{ c["items"] }}</td><td>{{ c.quantity }}</td><td>{{ c.share }}%</td><td>₹{{ "%.2f"|format(c.revenue) }}</td></tr>{% endfor %}</tbody>
+    </table>
+</div>
+
+<div class="alert alert-info">
+    Rank is by quantity sold (non-cancelled orders). Rank change compares with the previous period of the same length.
+    Popularity index = 50% quantity + 30% revenue (both relative to the best item) + 20% average rating
+    (items without ratings use a neutral 3 stars).
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% if chart_labels %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+    new Chart(document.getElementById('popularityChart'), {
+        type: 'bar',
+        data: { labels: {{ chart_labels|tojson }},
+                datasets: [
+                    { label: 'This period', data: {{ chart_current|tojson }}, backgroundColor: '#176b52' },
+                    { label: 'Previous period', data: {{ chart_previous|tojson }}, backgroundColor: '#d9a441' }
+                ] },
+        options: { plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+    });
+</script>
+{% endif %}
+{% endblock %}

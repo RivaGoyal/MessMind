@@ -1,0 +1,137 @@
+{% extends "insights_base.html" %}
+
+{% block title %}Smart Operational Checklist{% endblock %}
+{% block heading %}✅ Smart Operational Checklist{% endblock %}
+{% block subheading %}Daily operational tasks with completion tracking.{% endblock %}
+
+{% block content %}
+
+<form method="GET" action="{{ url_for('operational_checklist') }}" class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Outlet</label>
+            <select name="outlet_id" class="form-select" onchange="this.form.submit()">
+                {% for outlet in outlets %}
+                <option value="{{ outlet.outlet_id }}" {% if selected_outlet == outlet.outlet_id %}selected{% endif %}>{{ outlet.outlet_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Date</label>
+            <input type="date" name="date" class="form-control" value="{{ checklist_date }}" max="{{ today }}" onchange="this.form.submit()">
+        </div>
+        <div class="col-md-auto">
+            <a href="{{ url_for('operational_checklist', outlet_id=selected_outlet) }}" class="btn btn-outline-secondary">Today</a>
+            <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print</button>
+        </div>
+    </div>
+</form>
+
+{% if not outlets %}
+<div class="alert alert-warning">Add an outlet first to use the checklist.</div>
+{% else %}
+
+<div class="insight-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <h5 class="mb-0">Progress for {{ checklist_date }}</h5>
+        <strong>{{ completed }} / {{ total }} tasks · {{ progress|int }}%</strong>
+    </div>
+    <div class="progress" style="height:14px;">
+        <div class="progress-bar {% if progress >= 100 %}bg-success{% elif progress >= 50 %}bg-warning{% else %}bg-danger{% endif %}" style="width: {{ progress }}%"></div>
+    </div>
+    <small class="muted-note">{{ auto_count }} task(s) were added automatically from today's data (stock, sessions, attendance, feedback and purchases).</small>
+
+    <div class="d-flex gap-2 mt-3 flex-wrap">
+        {% for h in history %}
+        <div class="text-center border rounded p-2" style="min-width:70px;">
+            <small class="text-muted d-block">{{ h.weekday }}</small>
+            <strong>{{ h.completed }}</strong>
+            <small class="d-block text-muted">done</small>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+{% for shift in shifts %}
+<div class="insight-card">
+    <h5>{% if shift == 'OPENING' %}🌅 Opening{% elif shift == 'SERVICE' %}🍽️ During Service{% else %}🌙 Closing{% endif %}
+        <small class="text-muted fw-normal">({{ grouped[shift]|selectattr('completion')|list|length }} / {{ grouped[shift]|length }})</small></h5>
+
+    {% for t in grouped[shift] %}
+    <div class="d-flex align-items-start gap-3 py-2 {% if not loop.last %}border-bottom{% endif %}">
+        <form method="POST" action="{{ url_for('toggle_checklist_task') }}" class="d-flex gap-2 align-items-start flex-grow-1 flex-wrap">
+            <input type="hidden" name="outlet_id" value="{{ selected_outlet }}">
+            <input type="hidden" name="checklist_date" value="{{ checklist_date }}">
+            <input type="hidden" name="task_key" value="{{ t.key }}">
+            <input type="hidden" name="task_title" value="{{ t.title }}">
+
+            <button class="btn btn-sm {{ 'btn-success' if t.completion else 'btn-outline-secondary' }}" style="width:38px;"
+                    title="{{ 'Mark as not done' if t.completion else 'Mark as done' }}">{{ '✓' if t.completion else '' }}&nbsp;</button>
+
+            <div class="flex-grow-1">
+                <div class="{% if t.completion %}text-decoration-line-through text-muted{% endif %}">
+                    <strong>{{ t.title }}</strong>
+                    <span class="badge bg-light text-dark border">{{ t.category }}</span>
+                    {% if t.auto %}<span class="badge bg-info text-dark">Smart</span>{% endif %}
+                    {% if t.link %}<a href="{{ t.link }}" class="small ms-1">Open →</a>{% endif %}
+                </div>
+                {% if t.detail %}<small class="text-muted">{{ t.detail }}</small>{% endif %}
+                {% if t.completion %}
+                    <small class="text-success d-block">Done{% if t.completion.completed_by %} by {{ t.completion.completed_by }}{% endif %}
+                        at {{ t.completion.completed_at.strftime('%H:%M') if t.completion.completed_at else '' }}
+                        {% if t.completion.notes %} · {{ t.completion.notes }}{% endif %}</small>
+                {% else %}
+                    <div class="d-flex gap-2 mt-1 no-print">
+                        <input type="text" name="completed_by" class="form-control form-control-sm" placeholder="Done by (optional)" maxlength="100" style="max-width:180px;">
+                        <input type="text" name="notes" class="form-control form-control-sm" placeholder="Notes (optional)" maxlength="255" style="max-width:260px;">
+                    </div>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0">No tasks for this shift.</p>
+    {% endfor %}
+</div>
+{% endfor %}
+
+<div class="insight-card no-print">
+    <h5>➕ Add a Standard Task</h5>
+    <form method="POST" action="{{ url_for('add_checklist_task') }}" class="row g-2 align-items-end">
+        <input type="hidden" name="outlet_id" value="{{ selected_outlet }}">
+        <input type="hidden" name="checklist_date" value="{{ checklist_date }}">
+        <div class="col-md-4"><label class="form-label">Task *</label><input type="text" name="task_title" class="form-control" maxlength="200" required></div>
+        <div class="col-md-2"><label class="form-label">Category</label><input type="text" name="category" class="form-control" value="GENERAL" maxlength="50"></div>
+        <div class="col-md-2"><label class="form-label">Shift</label>
+            <select name="shift" class="form-select">{% for s in shifts %}<option value="{{ s }}">{{ s.title() }}</option>{% endfor %}</select></div>
+        <div class="col-md-2"><label class="form-label">Applies to</label>
+            <select name="scope" class="form-select"><option value="outlet">This outlet</option><option value="all">All outlets</option></select></div>
+        <div class="col-md-2"><button class="btn btn-success w-100">Add Task</button></div>
+    </form>
+
+    <details class="mt-3">
+        <summary class="fw-semibold">Manage standard tasks</summary>
+        <table class="table table-sm mt-2 align-middle">
+            <thead><tr><th>Task</th><th>Category</th><th>Shift</th><th>Scope</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            {% for t in custom_tasks %}
+                <tr class="{% if not t.is_active %}text-muted{% endif %}">
+                    <td>{{ t.task_title }}</td><td>{{ t.category }}</td><td>{{ t.shift }}</td>
+                    <td>{{ 'All outlets' if t.outlet_id is none else 'This outlet' }}</td>
+                    <td>{{ 'Active' if t.is_active else 'Disabled' }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('toggle_checklist_task_status', task_id=t.task_id) }}">
+                            <input type="hidden" name="outlet_id" value="{{ selected_outlet }}">
+                            <input type="hidden" name="checklist_date" value="{{ checklist_date }}">
+                            <button class="btn btn-sm btn-outline-secondary">{{ 'Disable' if t.is_active else 'Enable' }}</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </details>
+</div>
+{% endif %}
+
+{% endblock %}

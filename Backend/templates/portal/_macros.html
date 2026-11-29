@@ -1,0 +1,38 @@
+{# Shared building blocks for the customer app #}
+
+{% macro status_pill(status) -%}
+{% set s = (status or '')|upper %}
+{% if s == 'PLACED' %}<span class="pm-pill placed"><span class="pm-live-dot"></span>Order placed</span>
+{% elif s == 'PREPARING' %}<span class="pm-pill preparing"><span class="pm-live-dot"></span>Preparing</span>
+{% elif s == 'COMPLETED' %}<span class="pm-pill completed">✓ Completed</span>
+{% elif s == 'CANCELLED' %}<span class="pm-pill cancelled">Cancelled</span>
+{% else %}<span class="pm-pill placed">{{ s|title }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro pay_pill(status, method=None) -%}
+{% if status == 'PAID' %}<span class="pm-pill paid">Paid{% if method %} · {{ method }}{% endif %}</span>
+{% elif status == 'UNPAID' %}<span class="pm-pill unpaid">Payment due</span>
+{% elif status == 'REFUNDED' %}<span class="pm-pill refunded">Refunded</span>
+{% elif status == 'SETTLED_AT_COUNTER' %}<span class="pm-pill paid">Settled</span>
+{% endif %}
+{%- endmacro %}
+
+{% macro order_card(o) -%}
+<a class="pm-order" href="{{ url_for('portal_order_detail', order_id=o.order_id) }}">
+    <div class="row1">
+        <span class="id">Order #{{ o.order_id }}</span>
+        {{ status_pill(o.order_status) }}
+    </div>
+    <div class="items">{{ o.items_text or 'No items' }}</div>
+    <div class="row3">
+        <span class="pm-small pm-muted">
+            {{ o.order_datetime.strftime('%d %b, %I:%M %p') if o.order_datetime else '' }}
+            {% if o.meal_name %} · {{ o.meal_name }}{% endif %}
+        </span>
+        <span style="display:flex;align-items:center;gap:8px;">
+            {{ pay_pill(o.payment_status, o.payment_method) }}
+            <span class="amount">{{ o.total_amount|rupees }}</span>
+        </span>
+    </div>
+</a>
+{%- endmacro %}

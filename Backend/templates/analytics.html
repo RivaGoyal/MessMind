@@ -1,0 +1,472 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics & Reports{% endblock %}
+{% block heading %}Analytics & Reports{% endblock %}
+{% block subheading %}Understand your business performance through data.{% endblock %}
+
+{% block content %}
+    
+        
+
+        <!-- PAGE INTRODUCTION -->
+        <section class="welcome-section">
+            <div>
+                <p class="eyebrow">BUSINESS INTELLIGENCE</p>
+                <h2>Analytics & Reports</h2>
+                <p>
+                    Monitor revenue, orders and business performance.
+                </p>
+            </div>
+
+            <div class="welcome-symbol">📊</div>
+        </section>
+
+        <!-- ANALYTICS ACCORDION -->
+        <div class="accordion" id="analyticsAccordion">
+
+            <!-- 1. REVENUE AND ORDER TRENDS -->
+            <div class="accordion-item mb-3 border rounded-3 overflow-hidden">
+
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed fw-bold"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#revenueSection"
+                            aria-expanded="false"
+                            aria-controls="revenueSection">
+
+                        📈 &nbsp; Revenue & Order Trends
+
+                    </button>
+                </h2>
+
+                <div id="revenueSection"
+                     class="accordion-collapse collapse"
+                     data-bs-parent="#analyticsAccordion">
+
+                    <div class="accordion-body">
+
+                        <div class="section-heading mb-4">
+                            <div>
+                                <h4>Revenue & Order Trends</h4>
+                                <p>Daily business performance over the last 30 days.</p>
+                            </div>
+
+                            <span class="status">Last 30 Days</span>
+                        </div>
+
+                        {% if weekly_performance %}
+
+                        <div class="row g-3 mb-4">
+
+                            <div class="col-md-4">
+                                <div class="p-3 rounded border h-100">
+                                    <small class="text-muted">Days Tracked</small>
+                                    <h3 class="mt-2">
+                                        {{ weekly_performance|length }}
+                                    </h3>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="p-3 rounded border h-100">
+                                    <small class="text-muted">Total Orders</small>
+                                    <h3 class="mt-2">
+                                        {{ weekly_performance|sum(attribute='total_orders') }}
+                                    </h3>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <div class="p-3 rounded border h-100">
+                                    <small class="text-muted">Total Revenue</small>
+                                    <h3 class="mt-2 text-success">
+                                        ₹{{ "%.2f"|format(weekly_performance|sum(attribute='total_revenue')) }}
+                                    </h3>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div style="height: 400px; position: relative;">
+                            <canvas id="analyticsChart"></canvas>
+                        </div>
+
+                        {% else %}
+
+                        <p class="text-muted">
+                            No business performance data available.
+                        </p>
+
+                        {% endif %}
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. TOP-SELLING ITEMS -->
+            <div class="accordion-item mb-3 border rounded-3 overflow-hidden">
+
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed fw-bold"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#topItemsSection"
+                            aria-expanded="false"
+                            aria-controls="topItemsSection">
+
+                        🏆 &nbsp; Top-Selling Items
+
+                    </button>
+                </h2>
+
+                <div id="topItemsSection"
+                     class="accordion-collapse collapse"
+                     data-bs-parent="#analyticsAccordion">
+
+                    <div class="accordion-body">
+
+                        <div class="section-heading mb-3">
+                            <div>
+                                <h4>Top-Selling Items</h4>
+                                <p>Most popular food items based on quantity sold.</p>
+                            </div>
+
+                            <span class="status">Top 5</span>
+                        </div>
+
+                        {% if top_selling_items %}
+
+                            {% for item in top_selling_items %}
+
+                            <div class="d-flex justify-content-between align-items-center border-bottom py-3">
+
+                                <div class="d-flex align-items-center gap-3">
+
+                                    <div class="rounded-circle bg-success-subtle text-success fw-bold d-flex align-items-center justify-content-center"
+                                         style="width:38px;height:38px;min-width:38px;">
+                                        {{ loop.index }}
+                                    </div>
+
+                                    <div>
+                                        <div class="fw-semibold">
+                                            {{ item.item_name }}
+                                        </div>
+
+                                        <small class="text-muted">
+                                            Units sold
+                                        </small>
+                                    </div>
+
+                                </div>
+
+                                <span class="fw-bold text-success">
+                                    {{ item.total_quantity }}
+                                </span>
+
+                            </div>
+
+                            {% endfor %}
+
+                        {% else %}
+
+                        <p class="text-muted mb-0">
+                            No sales data available yet.
+                        </p>
+
+                        {% endif %}
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. ORDER STATUS BREAKDOWN -->
+            <div class="accordion-item mb-3 border rounded-3 overflow-hidden">
+
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed fw-bold"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#orderStatusSection"
+                            aria-expanded="false"
+                            aria-controls="orderStatusSection">
+
+                        📦 &nbsp; Order Status Breakdown
+
+                    </button>
+                </h2>
+
+                <div id="orderStatusSection"
+                     class="accordion-collapse collapse"
+                     data-bs-parent="#analyticsAccordion">
+
+                    <div class="accordion-body">
+
+                        <div class="section-heading mb-3">
+                            <div>
+                                <h4>Order Status Breakdown</h4>
+                                <p>Understand the current status of your orders.</p>
+                            </div>
+
+                            <span class="status">Order Overview</span>
+                        </div>
+
+                        {% if order_status_data %}
+
+                        <div class="row g-3">
+
+                            {% for status in order_status_data %}
+
+                            <div class="col-md-4 col-sm-6">
+                                <div class="p-3 rounded border h-100">
+
+                                    <small class="text-muted">
+                                        {{ status.order_status|replace('_', ' ')|title }}
+                                    </small>
+
+                                    <h3 class="mt-2 mb-0 fw-bold">
+                                        {{ status.total_orders }}
+                                    </h3>
+
+                                    <small class="text-muted">
+                                        Orders
+                                    </small>
+
+                                </div>
+                            </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                        {% else %}
+
+                        <p class="text-muted mb-0">
+                            No order status data available yet.
+                        </p>
+
+                        {% endif %}
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. REVENUE BY MEAL SESSION -->
+            <div class="accordion-item mb-3 border rounded-3 overflow-hidden">
+
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed fw-bold"
+                            type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#mealRevenueSection"
+                            aria-expanded="false"
+                            aria-controls="mealRevenueSection">
+
+                        🍽️ &nbsp; Revenue by Meal Session
+
+                    </button>
+                </h2>
+
+                <div id="mealRevenueSection"
+                     class="accordion-collapse collapse"
+                     data-bs-parent="#analyticsAccordion">
+
+                    <div class="accordion-body">
+
+                        <div class="section-heading mb-3">
+                            <div>
+                                <h4>Revenue by Meal Session</h4>
+                                <p>Compare revenue generated by different meal types.</p>
+                            </div>
+
+                            <span class="status">Meal Performance</span>
+                        </div>
+
+                        {% if meal_session_revenue %}
+
+                        <div class="row g-3">
+
+                            {% for meal in meal_session_revenue %}
+
+                            <div class="col-md-4 col-sm-6">
+                                <div class="p-3 rounded border h-100">
+
+                                    <small class="text-muted">
+                                        {{ meal.meal_name }}
+                                    </small>
+
+                                    <h3 class="mt-2 mb-1 fw-bold text-success">
+                                        ₹{{ "%.2f"|format(meal.total_revenue|float) }}
+                                    </h3>
+
+                                    <small class="text-muted">
+                                        {{ meal.total_orders }} orders
+                                    </small>
+
+                                </div>
+                            </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                        {% else %}
+
+                        <p class="text-muted mb-0">
+                            No meal session revenue data available yet.
+                        </p>
+
+                        {% endif %}
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- FOOTER -->
+        <footer>
+            © 2026 MessMind. Smart Food Service Management.
+        </footer>
+
+    
+
+
+
+<!-- CHART.JS -->
+
+{% if weekly_performance %}
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const chartElement = document.getElementById("analyticsChart");
+
+    if (!chartElement) return;
+
+    const labels = [
+        {% for day in weekly_performance %}
+            "{{ day.order_date.strftime('%d %b') }}",
+        {% endfor %}
+    ];
+
+    const revenueData = [
+        {% for day in weekly_performance %}
+            {{ day.total_revenue|float }},
+        {% endfor %}
+    ];
+
+    const orderData = [
+        {% for day in weekly_performance %}
+            {{ day.total_orders }},
+        {% endfor %}
+    ];
+
+    const analyticsChart = new Chart(chartElement, {
+
+        type: "line",
+
+        data: {
+            labels: labels,
+
+            datasets: [
+                {
+                    label: "Revenue (₹)",
+                    data: revenueData,
+                    borderColor: "#198754",
+                    backgroundColor: "rgba(25, 135, 84, 0.12)",
+                    borderWidth: 3,
+                    tension: 0.35,
+                    fill: true,
+                    yAxisID: "y"
+                },
+                {
+                    label: "Orders",
+                    data: orderData,
+                    borderColor: "#d39e00",
+                    backgroundColor: "#d39e00",
+                    borderWidth: 3,
+                    tension: 0.35,
+                    yAxisID: "y1"
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            interaction: {
+                mode: "index",
+                intersect: false
+            },
+
+            plugins: {
+                legend: {
+                    position: "bottom"
+                },
+
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+
+                            if (context.dataset.yAxisID === "y") {
+                                return "Revenue: ₹" +
+                                    Number(context.parsed.y).toFixed(2);
+                            }
+
+                            return "Orders: " + context.parsed.y;
+                        }
+                    }
+                }
+            },
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    position: "left",
+                    title: {
+                        display: true,
+                        text: "Revenue (₹)"
+                    }
+                },
+
+                y1: {
+                    beginAtZero: true,
+                    position: "right",
+
+                    grid: {
+                        drawOnChartArea: false
+                    },
+
+                    title: {
+                        display: true,
+                        text: "Number of Orders"
+                    },
+
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
+        }
+    });
+
+    // Resize chart when its accordion section opens
+    const revenueSection = document.getElementById("revenueSection");
+
+    if (revenueSection) {
+        revenueSection.addEventListener("shown.bs.collapse", function () {
+            analyticsChart.resize();
+        });
+    }
+
+});
+</script>
+{% endblock %}

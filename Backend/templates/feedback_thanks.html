@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ outlet.outlet_name }} | Thank You</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+    <style>
+        body { background:#f5f6fa; font-family:'Segoe UI', Arial, sans-serif; }
+        .thanks-card { max-width:460px; margin:60px auto; background:#fff; border-radius:18px; padding:36px; text-align:center; box-shadow:0 10px 30px rgba(23,43,39,.08); }
+        .icon { width:72px; height:72px; border-radius:50%; background:#e8f5ef; color:#176b52; display:grid; place-items:center; font-size:36px; margin:0 auto 16px; }
+    </style>
+</head>
+<body>
+<div class="thanks-card">
+    <div class="icon">✓</div>
+    <h3>Thank you!</h3>
+    <p class="text-muted">Your {{ rating }}-star feedback for <strong>{{ outlet.outlet_name }}</strong> has been received.</p>
+    <p class="fs-3" style="color:#d9a441;">{{ '★' * rating }}<span style="color:#d6dbd8;">{{ '★' * (5 - rating) }}</span></p>
+    {% if rating <= 2 %}<p class="small text-muted">We're sorry your experience wasn't great. Our team has been notified.</p>{% endif %}
+    <a href="{{ again_url }}" class="btn btn-outline-secondary mt-2">Submit another response</a>
+</div>
+</body>
+</html>

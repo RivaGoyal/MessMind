@@ -320,17 +320,127 @@ footer {
     }
 }
 
-@media (max-width: 700px) {
-    .app-container {
-        flex-direction: column;
+/* Phones and small tablets: sidebar becomes a slide-out menu */
+
+.menu-toggle {
+    display: none;
+}
+
+.sidebar-backdrop {
+    display: none;
+}
+
+@media (max-width: 991.98px) {
+    .sidebar {
+        position: fixed !important;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        height: 100vh;
+        max-height: none !important;
+        z-index: 1050;
+        transform: translateX(-100%);
+        transition: transform 0.25s ease, visibility 0.25s;
+        visibility: hidden;
     }
 
-    .sidebar {
-        width: 100%;
+    body.sidebar-open .sidebar {
+        transform: translateX(0);
+        visibility: visible;
+        box-shadow: 0 0 30px rgba(0, 0, 0, 0.25);
+    }
+
+    body.sidebar-open .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1040;
+        background: rgba(0, 0, 0, 0.45);
+    }
+
+    body.sidebar-open {
+        overflow: hidden;
+    }
+
+    .menu-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        margin-right: 12px;
+        border: 1px solid #dfe5e2;
+        border-radius: 10px;
+        background: #fff;
+        font-size: 20px;
+        line-height: 1;
+        color: #172b27;
     }
 
     .main-content {
-        padding: 20px;
+        padding: 18px 16px;
+    }
+
+    .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 1020;
+        background: #f5f6fa;
+        margin: -18px -16px 20px;
+        padding: 10px 16px;
+        border-bottom: 1px solid #e6ebe8;
+    }
+
+    .topbar-title {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .topbar-title h5 {
+        font-size: 16px;
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .topbar-title p {
+        display: none;
+    }
+
+    .user-menu .profile > div:not(.profile-icon) {
+        display: none;
+    }
+
+    .bell-link {
+        margin-right: 12px !important;
+    }
+}
+
+@media (max-width: 700px) {
+    .main-content {
+        padding: 18px 12px;
+    }
+
+    .topbar {
+        margin: -18px -12px 16px;
+        padding: 10px 12px;
+    }
+
+    .insight-card,
+    .filter-bar {
+        padding: 14px;
+        --card-pad: 14px;
+    }
+
+    .table td,
+    .table th {
+        font-size: 13px;
+    }
+
+    .modal-dialog {
+        margin: 0.5rem;
     }
 
     .stats-grid,

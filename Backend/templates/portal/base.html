@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#176b52">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="MessMind">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}MessMind{% endblock %} | MessMind</title>
+    <link rel="manifest" href="{{ url_for('static', filename='portal/manifest.webmanifest') }}">
+    <link rel="icon" href="{{ url_for('static', filename='portal/icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='portal/apple-touch-icon.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='portal/app.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body class="pm {% block body_class %}{% endblock %}">
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="pm-toasts" role="status" aria-live="polite">
+    {% for category, message in messages %}
+    <div class="pm-toast {{ 'success' if category in ('message', 'success') else category }}">
+        <span>{{ {'danger': '⚠️', 'warning': '⚠️', 'info': 'ℹ️'}.get(category, '✅') }}</span>
+        <span>{{ message }}</span>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<div class="pm-shell">
+    {% block appbar %}
+    <header class="pm-appbar">
+        {% block back %}{% endblock %}
+        <h1>{% block heading %}{% endblock %}<span class="sub">{% block subheading %}{% endblock %}</span></h1>
+        {% block appbar_right %}{% endblock %}
+    </header>
+    {% endblock %}
+
+    <main class="pm-main">
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+{% block overlays %}{% endblock %}
+
+<nav class="pm-tabbar" aria-label="Main">
+    <a href="{{ url_for('customer_portal') }}" class="{{ 'active' if tab == 'home' }}">
+        <span class="ti">🏠</span>Home</a>
+    <a href="{{ url_for('portal_menu') }}" class="{{ 'active' if tab == 'menu' }}">
+        <span class="ti">🍽️</span>Order</a>
+    <a href="{{ url_for('portal_orders') }}" class="{{ 'active' if tab == 'orders' }}">
+        <span class="ti">🧾</span>My orders</a>
+    <a href="{{ url_for('portal_reviews') }}" class="{{ 'active' if tab == 'reviews' }}">
+        <span class="ti">⭐</span>Reviews</a>
+    <a href="{{ url_for('portal_profile') }}" class="{{ 'active' if tab == 'profile' }}">
+        <span class="ti">👤</span>Profile</a>
+</nav>
+
+<script src="{{ url_for('static', filename='portal/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

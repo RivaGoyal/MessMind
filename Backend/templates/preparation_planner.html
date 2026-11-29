@@ -1,0 +1,143 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import kpi, value_or_dash with context %}
+
+{% block title %}Meal Preparation Planner{% endblock %}
+{% block heading %}🍳 Meal Preparation Planner{% endblock %}
+{% block subheading %}How much food to prepare for upcoming meal sessions.{% endblock %}
+
+{% block content %}
+
+<form method="GET" action="{{ url_for('meal_preparation_planner') }}" class="filter-bar">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">Outlet</label>
+            <select name="outlet_id" class="form-select">
+                <option value="">All Outlets</option>
+                {% for outlet in outlets %}
+                <option value="{{ outlet.outlet_id }}" {% if selected_outlet == outlet.outlet_id %}selected{% endif %}>{{ outlet.outlet_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Service date</label>
+            <input type="date" name="target_date" class="form-control" value="{{ target_date }}" min="{{ today }}" max="{{ max_date }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label fw-semibold">Safety buffer %</label>
+            <input type="number" name="buffer" class="form-control" value="{{ buffer }}" min="0" max="30">
+        </div>
+        <div class="col-md-auto">
+            <button class="btn btn-success">Plan</button>
+            <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print</button>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">{{ kpi("Sessions to Prepare", plans|length, target_date) }}</div>
+    <div class="col-md-3">{{ kpi("Total Plates Recommended", plans|sum(attribute='total_recommended')|int, "Including " ~ buffer ~ "% buffer", "success") }}</div>
+    <div class="col-md-3">{{ kpi("Ingredients Needed", ingredients|length) }}</div>
+    <div class="col-md-3">{{ kpi("Ingredient Shortfalls", shortfalls, "Stock below requirement", "danger" if shortfalls else "success") }}</div>
+</div>
+
+{% for plan in plans %}
+<div class="insight-card">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+        <div>
+            <h5 class="mb-1">{{ plan.session.outlet_name }} — {{ plan.session.meal_name }}</h5>
+            <small class="text-muted">
+                Session #{{ plan.session.session_id }} · {{ plan.session.start_time }} – {{ plan.session.end_time }}
+                · Menu: {{ plan.session.menu_name or 'Not assigned' }} · Status: {{ plan.session.session_status }}
+            </small>
+        </div>
+        <div class="text-end">
+            <div class="fs-4 fw-bold text-success">{{ plan.predicted_meals }} plates expected</div>
+            <small class="text-muted">Forecast confidence: {{ plan.confidence }}</small>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Menu Item</th>
+                    <th>Demand Share</th>
+                    <th>Expected Demand</th>
+                    <th>Prepare</th>
+                    <th>Usually Prepared</th>
+                    <th>Historical Waste</th>
+                    <th>Potential Saving</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for item in plan.item_rows %}
+                <tr>
+                    <td>
+                        <strong>{{ item.item_name }}</strong>
+                        {% if not item.available %}<span class="badge bg-secondary">Unavailable</span>{% endif %}
+                    </td>
+                    <td>{{ item.share }}%</td>
+                    <td>{{ item.expected }}</td>
+                    <td class="fw-bold text-success">{{ item.recommended|int }}</td>
+                    <td>{{ value_or_dash(item.previous_prepared) }}</td>
+                    <td>
+                        {% if item.historical_waste is none %}—
+                        {% else %}<span class="{% if item.historical_waste >= 20 %}text-danger fw-semibold{% endif %}">{{ item.historical_waste }}%</span>{% endif %}
+                    </td>
+                    <td>
+                        {% if item.saving is none %}—
+                        {% elif item.saving > 0 %}<span class="text-success">{{ item.saving }} fewer plates</span>
+                        {% elif item.saving < 0 %}<span class="text-warning">{{ -item.saving }} more plates</span>
+                        {% else %}Same{% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="text-muted text-center">No item history or menu items for this session.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-warning">
+    No meal sessions are scheduled for {{ target_date }}{% if selected_outlet %} at this outlet{% endif %}.
+    Create sessions in <a href="{{ url_for('meal_sessions') }}">Meal Sessions</a> to get a preparation plan,
+    or view the <a href="{{ url_for('meal_demand_predictor', target_date=target_date) }}">Demand Predictor</a>.
+</div>
+{% endfor %}
+
+{% if ingredients %}
+<div class="insight-card">
+    <h5>🥕 Ingredient Requirement vs Stock</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr><th>Ingredient</th><th>Outlet</th><th>Required</th><th>In Stock</th><th>Shortfall</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+            {% for n in ingredients %}
+                <tr>
+                    <td><strong>{{ n.ingredient_name }}</strong></td>
+                    <td>{{ n.outlet_name }}</td>
+                    <td>{{ n.required }} {{ n.unit }}</td>
+                    <td>{{ n.stock }} {{ n.unit }}</td>
+                    <td>{{ n.shortfall }} {{ n.unit }}</td>
+                    <td>
+                        {% if n.status == 'SHORTFALL' %}<span class="badge bg-danger">Buy before service</span>
+                        {% else %}<span class="badge bg-success">Enough stock</span>{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="alert alert-info">
+    <strong>How the plan works:</strong> expected plates come from the Meal Demand Predictor. They are split across
+    items using each item's share of sales for the same outlet and meal type over the last 90 days (limited to the
+    session's menu when one is assigned), then a safety buffer is added. Ingredient needs use the recorded recipes.
+</div>
+
+{% endblock %}

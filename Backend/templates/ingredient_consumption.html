@@ -1,0 +1,94 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import filter_bar, kpi, value_or_dash with context %}
+
+{% block title %}Ingredient Consumption Insights{% endblock %}
+{% block heading %}🥕 Ingredient Consumption Insights{% endblock %}
+{% block subheading %}Consumption trends and ingredient-level analytics.{% endblock %}
+
+{% block content %}
+
+{{ filter_bar('ingredient_consumption_insights', outlets, selected_outlet, start_date, end_date, today) }}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">{{ kpi("Ingredients Used", summary.used ~ " / " ~ summary.tracked) }}</div>
+    <div class="col-md-3">{{ kpi("Rising Usage (≥20%)", summary.rising, "vs previous period", "danger" if summary.rising else none) }}</div>
+    <div class="col-md-3">{{ kpi("Falling Usage (≤-20%)", summary.falling, "vs previous period") }}</div>
+    <div class="col-md-3">{{ kpi("Purchased Value", "₹%.2f"|format(summary.spend), "Received purchases in period", "success") }}</div>
+</div>
+
+{% if chart_series %}
+<div class="insight-card">
+    <h5>📈 Daily Consumption — Top 5 Ingredients</h5>
+    <canvas id="consumptionChart" height="100"></canvas>
+</div>
+{% endif %}
+
+<div class="insight-card">
+    <h5>📋 Ingredient-Level Analytics</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Ingredient</th>
+                    <th>Outlet</th>
+                    <th>Consumed</th>
+                    <th>Previous Period</th>
+                    <th>Change</th>
+                    <th>Avg / Day</th>
+                    <th>Lost in Waste</th>
+                    <th>Purchased</th>
+                    <th>Stock Lasts</th>
+                    <th>Main Driver</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for r in rows %}
+                <tr>
+                    <td><strong>{{ r.ingredient_name }}</strong></td>
+                    <td>{{ r.outlet_name }}</td>
+                    <td>{{ r.consumed }} {{ r.unit }}</td>
+                    <td>{{ r.previous }} {{ r.unit }}</td>
+                    <td>
+                        {% if r.change is none %}—
+                        {% else %}<span class="{% if r.change >= 20 %}text-danger{% elif r.change <= -20 %}text-primary{% endif %} fw-semibold">
+                            {{ '+' if r.change > 0 }}{{ r.change }}%</span>{% endif %}
+                    </td>
+                    <td>{{ r.daily }} {{ r.unit }}</td>
+                    <td>{{ r.wasted }} {{ r.unit }} <small class="text-muted d-block">{{ r.waste_share }}% of use</small></td>
+                    <td>{{ r.purchased }} {{ r.unit }}</td>
+                    <td>{{ value_or_dash(r.stock_days, ' days') }}</td>
+                    <td>{{ r.driver or '—' }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="10" class="text-center text-muted py-4">No ingredients recorded.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    Consumption is calculated from non-cancelled order quantities × recipe quantities.
+    "Lost in waste" converts recorded wasted plates into ingredient quantity using the same recipes.
+    "Stock lasts" shows how many days the current stock covers at this period's average usage.
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% if chart_series %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+    const palette = ['#176b52', '#d9a441', '#3b82f6', '#dc3545', '#6f42c1'];
+    const series = {{ chart_series|tojson }};
+    new Chart(document.getElementById('consumptionChart'), {
+        type: 'line',
+        data: {
+            labels: {{ chart_labels|tojson }},
+            datasets: series.map((s, i) => ({ label: s.label, data: s.data, borderColor: palette[i], tension: .3, fill: false, pointRadius: 2 }))
+        },
+        options: { plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+    });
+</script>
+{% endif %}
+{% endblock %}

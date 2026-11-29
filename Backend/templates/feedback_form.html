@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ outlet.outlet_name }} | Share Your Feedback</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+    <style>
+        body { background:#f5f6fa; font-family:'Segoe UI', Arial, sans-serif; }
+        .feedback-card { max-width:520px; margin:28px auto; background:#fff; border-radius:18px; padding:28px; box-shadow:0 10px 30px rgba(23,43,39,.08); }
+        .brand-icon { width:46px; height:46px; background:#d9a441; color:#172b27; border-radius:12px; display:grid; place-items:center; font-weight:800; font-size:22px; }
+        .stars { display:flex; flex-direction:row-reverse; justify-content:center; gap:6px; }
+        .stars input { display:none; }
+        .stars label { font-size:42px; color:#d6dbd8; cursor:pointer; transition:.15s; }
+        .stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color:#d9a441; }
+        .btn-brand { background:#176b52; color:#fff; }
+        .btn-brand:hover { background:#125640; color:#fff; }
+    </style>
+</head>
+<body>
+<div class="feedback-card">
+    <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="brand-icon">M</div>
+        <div>
+            <h4 class="mb-0">{{ outlet.outlet_name }}</h4>
+            <small class="text-muted">{{ outlet.city or '' }} · Powered by MessMind</small>
+        </div>
+    </div>
+    <h5 class="mb-1">How was your meal?</h5>
+    <p class="text-muted small">Your feedback helps us improve food and service.</p>
+
+    <form method="POST" action="{{ url_for('public_feedback', outlet_id=outlet.outlet_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="stars mb-3" role="radiogroup" aria-label="Rating">
+            {% for i in [5, 4, 3, 2, 1] %}
+            <input type="radio" id="star{{ i }}" name="rating" value="{{ i }}" required>
+            <label for="star{{ i }}" title="{{ i }} star{{ 's' if i > 1 }}">★</label>
+            {% endfor %}
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Your name *</label>
+            <input type="text" name="customer_name" class="form-control" maxlength="150" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Phone number *</label>
+            <input type="tel" name="phone" class="form-control" pattern="[0-9]{10}" minlength="10" maxlength="10"
+                   inputmode="numeric" title="Please enter exactly 10 digits." placeholder="10-digit phone number" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Email (optional)</label>
+            <input type="email" name="email" class="form-control" maxlength="100">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Meal session</label>
+            <select name="session_id" class="form-select">
+                <option value="">Not sure / not listed</option>
+                {% for s in sessions %}
+                <option value="{{ s.session_id }}" {% if preselected == s.session_id %}selected{% endif %}>{{ s.meal_name }} · {{ s.service_date }} {{ s.start_time }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Food item</label>
+            <select name="item_id" class="form-select">
+                <option value="">General feedback</option>
+                {% for i in items %}<option value="{{ i.item_id }}">{{ i.item_name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Comments</label>
+            <textarea name="comments" class="form-control" rows="3" maxlength="1000" placeholder="Tell us about taste, quantity, temperature, service..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-brand w-100 py-2">Submit Feedback</button>
+    </form>
+</div>
+</body>
+</html>

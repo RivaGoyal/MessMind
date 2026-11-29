@@ -1,0 +1,75 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import kpi, value_or_dash, export_buttons with context %}
+
+{% block title %}Supplier Reliability Score{% endblock %}
+{% block heading %}🤝 Supplier Reliability Score{% endblock %}
+{% block subheading %}Evaluate suppliers using purchase history and consistency.{% endblock %}
+
+{% block content %}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">{{ kpi("Suppliers", summary.suppliers) }}</div>
+    <div class="col-md-3">{{ kpi("Average Score", value_or_dash(summary.average), "Suppliers with purchases") }}</div>
+    <div class="col-md-2">{{ kpi("Reliable (70+)", summary.reliable, none, "success") }}</div>
+    <div class="col-md-2">{{ kpi("At Risk (&lt;55)"|safe, summary.at_risk, none, "danger" if summary.at_risk else none) }}</div>
+    <div class="col-md-2">{{ kpi("Overdue Orders", summary.overdue, "Pending > 7 days", "warning" if summary.overdue else none) }}</div>
+</div>
+
+<div class="insight-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3"><h5 class="mb-0">📋 Supplier Scores</h5>{{ export_buttons('supplier-reliability') }}</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Supplier</th>
+                    <th>Outlet</th>
+                    <th>Score</th>
+                    <th>Purchases</th>
+                    <th>Received</th>
+                    <th>Cancelled</th>
+                    <th>Pending / Overdue</th>
+                    <th>Fulfilment</th>
+                    <th>Price Variation</th>
+                    <th>Value Received</th>
+                    <th>Last Purchase</th>
+                    <th>Recommendation</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for s in suppliers %}
+                <tr>
+                    <td><strong>{{ s.supplier_name }}</strong><small class="text-muted d-block">{{ s.contact_person or '' }} {{ s.phone or '' }}</small></td>
+                    <td>{{ s.outlet_name }}</td>
+                    <td>
+                        {% if s.score is not none %}
+                        <span class="fs-5 fw-bold">{{ s.score }}</span> <span class="badge bg-{{ grade_color(s.grade) }}">{{ s.grade }}</span>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>{{ s.total }}</td>
+                    <td>{{ s.received }}</td>
+                    <td>{{ s.cancelled }}</td>
+                    <td>{{ s.pending }} / <span class="{% if s.overdue %}text-danger fw-semibold{% endif %}">{{ s.overdue }}</span></td>
+                    <td>{{ value_or_dash(s.fulfilment, '%') }}</td>
+                    <td>{{ value_or_dash(s.price_variation, '%') }}</td>
+                    <td>₹{{ "%.2f"|format(s.received_value) }}</td>
+                    <td>{{ s.last_date or '—' }}</td>
+                    <td class="small" style="min-width:180px;">{{ s.recommendation }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="12" class="text-center text-muted py-4">No suppliers recorded.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    <strong>Score (0–100):</strong> 50% fulfilment (received ÷ received + cancelled), 30% price stability
+    (lower variation in unit prices for the same ingredient scores higher) and 20% timeliness
+    (share of orders not left pending for more than 7 days). Suppliers with fewer than 5 purchases are pulled
+    towards a neutral 60 because there is not enough history yet.
+    <br><strong>Note:</strong> the Purchase table has no expected or actual delivery date, so on-time delivery is
+    estimated from how long orders stay pending.
+</div>
+
+{% endblock %}

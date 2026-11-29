@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Export Center{% endblock %}
+{% block heading %}⬇️ Export Center{% endblock %}
+{% block subheading %}Download any report as Excel, CSV or PDF.{% endblock %}
+
+{% block content %}
+
+<form method="GET" action="{{ url_for('export_center') }}" class="filter-bar" id="exportFilters">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">Outlet</label>
+            <select name="outlet_id" class="form-select">
+                <option value="">All outlets</option>
+                {% for o in outlets %}<option value="{{ o.outlet_id }}" {% if request.args.get('outlet_id') == o.outlet_id|string %}selected{% endif %}>{{ o.outlet_name }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">From</label>
+            <input type="date" name="start_date" class="form-control" value="{{ start_date }}" max="{{ today }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label fw-semibold">To</label>
+            <input type="date" name="end_date" class="form-control" value="{{ end_date }}" max="{{ today }}">
+        </div>
+        <div class="col-md-auto"><button class="btn btn-success">Apply filters</button></div>
+    </div>
+    <small class="muted-note d-block mt-2">The period applies to reports marked 📅 and the outlet to reports marked 🏬.</small>
+</form>
+
+<div class="row g-3">
+{% for key, report in reports %}
+    {% set title, description, source, columns, uses_period, uses_outlet, admin_only = report %}
+    <div class="col-lg-6">
+        <div class="insight-card h-100 mb-0">
+            <div class="d-flex justify-content-between align-items-start">
+                <h5 class="mb-1">{{ title }}</h5>
+                <span class="small">{% if uses_period %}📅{% endif %}{% if uses_outlet %} 🏬{% endif %}{% if admin_only %} 🔐{% endif %}</span>
+            </div>
+            <p class="small text-muted">{{ description }}</p>
+            {% set args = {'report': key, 'start_date': start_date, 'end_date': end_date} %}
+            {% if request.args.get('outlet_id') %}{% set _ = args.update({'outlet_id': request.args.get('outlet_id')}) %}{% endif %}
+            <a class="btn btn-sm btn-success" href="{{ url_for('export_report', fmt='xlsx', **args) }}">Excel</a>
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('export_report', fmt='csv', **args) }}">CSV</a>
+            <a class="btn btn-sm btn-outline-danger" href="{{ url_for('export_report', fmt='pdf', **args) }}">PDF</a>
+        </div>
+    </div>
+{% endfor %}
+</div>
+
+<div class="alert alert-info mt-4">
+    Every export is generated live from a SQL view or stored procedure, so the files always match the pages.
+    Excel files include a frozen header row and filters; PDF files are formatted for A4 landscape printing.
+</div>
+{% endblock %}

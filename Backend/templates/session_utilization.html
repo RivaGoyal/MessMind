@@ -1,0 +1,89 @@
+{% extends "insights_base.html" %}
+{% from "_insight_macros.html" import filter_bar, kpi, value_or_dash, score_bar with context %}
+
+{% block title %}Meal Session Utilization{% endblock %}
+{% block heading %}🍽️ Meal Session Utilization{% endblock %}
+{% block subheading %}Measure how effectively each meal session is being used.{% endblock %}
+
+{% block content %}
+
+{{ filter_bar('meal_session_utilization', outlets, selected_outlet, start_date, end_date, today) }}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">{{ kpi("Average Utilization", value_or_dash(overall, '%'), "Across outlet meal types", "success") }}</div>
+    <div class="col-md-4">{{ kpi("Sessions Analysed", total_sessions, "Past, non-cancelled sessions") }}</div>
+    <div class="col-md-4">{{ kpi("Empty Sessions", empty_sessions, "No orders and no attendance", "danger" if empty_sessions else none) }}</div>
+</div>
+
+<div class="insight-card">
+    <h5>📊 Utilization by Outlet and Meal</h5>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Outlet</th><th>Meal</th><th>Sessions</th><th>Avg Orders</th><th>Avg Revenue</th>
+                    <th>Attendance Rate</th><th>Food Utilization</th><th>Orders / Hour</th><th>Utilization</th><th>Advice</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for r in summary_rows %}
+                <tr>
+                    <td><strong>{{ r.outlet_name }}</strong></td>
+                    <td>{{ r.meal_name }}</td>
+                    <td>{{ r.sessions }}</td>
+                    <td>{{ r.avg_orders }}</td>
+                    <td>₹{{ "%.2f"|format(r.avg_revenue) }}</td>
+                    <td>{{ value_or_dash(r.attendance_rate, '%') }}</td>
+                    <td>{{ value_or_dash(r.food_utilization, '%') }}</td>
+                    <td>{{ value_or_dash(r.orders_per_hour) }}</td>
+                    <td style="min-width:130px;">{{ score_bar(r.utilization) }}</td>
+                    <td class="small" style="min-width:220px;">{{ r.advice }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="10" class="text-center text-muted py-4">No past meal sessions in this period.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="insight-card">
+    <h5>🗓️ Session Details (latest 100)</h5>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle">
+            <thead class="table-light">
+                <tr><th>Date</th><th>Outlet</th><th>Meal</th><th>Time</th><th>Status</th><th>Orders</th><th>Attendance</th>
+                    <th>Registered</th><th>Attendance %</th><th>Prepared / Consumed</th><th>Food Use %</th><th>Orders / Hr</th></tr>
+            </thead>
+            <tbody>
+            {% for s in sessions %}
+                <tr>
+                    <td>{{ s.service_date }}</td>
+                    <td>{{ s.outlet_name }}</td>
+                    <td>{{ s.meal_name }}</td>
+                    <td class="small">{{ s.start_time }} – {{ s.end_time }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ s.session_status }}</span></td>
+                    <td>{{ s.orders }}</td>
+                    <td>{{ s.attendance }}</td>
+                    <td>{{ s.registered }}</td>
+                    <td>{{ value_or_dash(s.attendance_rate, '%') }}</td>
+                    <td>{% if s.prepared is not none %}{{ s.prepared|float|round(1) }} / {{ s.consumed|float|round(1) }}{% else %}—{% endif %}</td>
+                    <td>{{ value_or_dash(s.food_utilization, '%') }}</td>
+                    <td>{{ value_or_dash(s.orders_per_hour) }}</td>
+                </tr>
+            {% else %}
+                <tr><td colspan="12" class="text-center text-muted">No sessions.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="alert alert-info">
+    <strong>Utilization</strong> is the average of: attendance rate (customers marked present ÷ customers registered at the
+    outlet on that date) and food utilization (consumed ÷ prepared from food waste records). Orders per hour uses the
+    session's start and end time. Registered customers are most meaningful for hostel messes; for restaurants and
+    cafes, food utilization and orders per hour are the better guides.
+</div>
+
+{% endblock %}

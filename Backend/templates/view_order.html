@@ -1,17 +1,9 @@
+{% extends "base.html" %}
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MessMind | View Customer Order</title>
+{% block title %}View Customer Order{% endblock %}
+{% block subheading %}MessMind Management System{% endblock %}
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-
-<body>
-
+{% block content %}
 <div class="container-fluid p-4">
 
     <!-- PAGE HEADER -->
@@ -147,6 +139,4 @@
     </a>
 
 </div>
-
-</body>
-</html>
+{% endblock %}

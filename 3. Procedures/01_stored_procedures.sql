@@ -1,5 +1,13 @@
 USE MessMind;
 
+DROP PROCEDURE IF EXISTS GetOrganizationOutlets;
+DROP PROCEDURE IF EXISTS GetLowStockIngredients;
+DROP PROCEDURE IF EXISTS GetCustomerOrderHistory;
+DROP PROCEDURE IF EXISTS GetOutletMenu;
+DROP PROCEDURE IF EXISTS GetOutletWasteReport;
+DROP PROCEDURE IF EXISTS GetOutletRating;
+DROP PROCEDURE IF EXISTS GetOutletRevenue;
+
 DELIMITER $$
 
 -- 1. Get all outlets of an organization

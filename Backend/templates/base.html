@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>MessMind | {% block title %}Management System{% endblock %}</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .sidebar { overflow-y: auto; max-height: 100vh; position: sticky; top: 0; }
+        .kpi-card { background:#fff; border:1px solid #e6ebe8; border-radius:14px; padding:18px; height:100%; }
+        .kpi-card small { color:#78847d; font-weight:600; }
+        .kpi-card h3 { margin:6px 0 2px; font-weight:700; }
+        .insight-card { background:#fff; border:1px solid #e6ebe8; border-radius:14px; padding:22px; margin-bottom:22px; }
+        .insight-card h5 { font-weight:700; margin-bottom:14px; }
+        .filter-bar { background:#fff; border:1px solid #e6ebe8; border-radius:14px; padding:16px 18px; margin-bottom:22px; }
+        .table thead th { font-size:12px; text-transform:uppercase; letter-spacing:.4px; white-space:nowrap; }
+        .table td { font-size:14px; }
+        .score-ring { width:96px; height:96px; border-radius:50%; display:grid; place-items:center; font-size:26px; font-weight:800;
+                      background:conic-gradient(var(--ring-color,#176b52) calc(var(--score,0)*1%), #e9eeeb 0); position:relative; flex-shrink:0; }
+        .score-ring::before { content:''; position:absolute; inset:9px; background:#fff; border-radius:50%; }
+        .score-ring span { position:relative; }
+        .progress { height:8px; }
+        .bell-link { position:relative; text-decoration:none; font-size:22px; margin-right:18px; color:#263238; }
+        .bell-badge { position:absolute; top:-6px; right:-10px; font-size:10px; }
+        .heat-cell { text-align:center; font-size:12px; min-width:34px; }
+        .muted-note { color:#78847d; font-size:13px; }
+        .user-menu .dropdown-toggle::after { margin-left:8px; }
+        .page-body > .container, .page-body > .container-fluid { padding-left:0; padding-right:0; max-width:none; }
+        @media print { .sidebar, .filter-bar, .no-print, .topbar-actions { display:none !important; } .main-content { padding:0; } }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+
+<body data-feed-url="{{ url_for('notification_feed') }}">
+
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="appSidebar">
+
+        <div class="brand">
+            <div class="brand-icon">M</div>
+            <div>
+                <h4>MessMind</h4>
+                <small>Management System</small>
+            </div>
+        </div>
+
+        {% set menu = [
+            ('MAIN MENU', [
+                ('home', '▦', 'Dashboard'),
+                ('organizations', '▤', 'Organizations'),
+                ('outlets', '⌂', 'Outlets'),
+                ('customers', '♙', 'Customers'),
+                ('staff', '♧', 'Staff'),
+            ]),
+            ('OPERATIONS', [
+                ('menus', '☷', 'Menu Management'),
+                ('menu_items', '🍲', 'Menu Items'),
+                ('meal_sessions', '◷', 'Meal Sessions'),
+                ('orders', '▣', 'Orders'),
+                ('staff_attendance', '✓', 'Attendance'),
+                ('operational_checklist', '✅', 'Daily Checklist'),
+            ]),
+            ('INVENTORY & REPORTS', [
+                ('inventory', '▥', 'Smart Inventory'),
+                ('suppliers', '♧', 'Suppliers'),
+                ('food_waste', '♻', 'Food Waste Intelligence'),
+                ('menu_advisor', '🧠', 'Smart Menu Advisor'),
+                ('feedback', '☆', 'Feedback'),
+                ('qr_feedback', '📱', 'QR Feedback'),
+            ]),
+            ('ANALYTICS & REPORTS', [
+                ('analytics', '📊', 'Analytics Dashboard'),
+                ('reports', '📑', 'Management Reports'),
+                ('waste_calculator', '💰', 'Waste-to-Money Calculator'),
+                ('export_center', '⬇', 'Export Center'),
+            ]),
+            ('SMART INSIGHTS', [
+                ('insights_hub', '🚀', 'Smart Insights Hub'),
+                ('meal_demand_predictor', '📈', 'Demand Predictor'),
+                ('meal_preparation_planner', '🍳', 'Preparation Planner'),
+                ('smart_reorder_suggestions', '🛒', 'Reorder Suggestions'),
+                ('ingredient_consumption_insights', '🥕', 'Ingredient Consumption'),
+                ('waste_reduction_score', '♻️', 'Waste Reduction Score'),
+                ('outlet_performance_scorecard', '📋', 'Outlet Scorecard'),
+                ('purchase_spending_analytics', '💳', 'Purchase Analytics'),
+                ('supplier_reliability_score', '🤝', 'Supplier Reliability'),
+                ('peak_hour_analyzer', '⏰', 'Peak Hour Analyzer'),
+                ('meal_session_utilization', '🍽️', 'Session Utilization'),
+                ('customer_return_rate', '🔁', 'Customer Return Rate'),
+                ('feedback_intelligence', '💬', 'Feedback Intelligence'),
+                ('staff_attendance_insights', '👥', 'Attendance Insights'),
+                ('menu_popularity_ranking', '🏆', 'Menu Popularity'),
+                ('menu_decision_matrix', '🧭', 'Menu Decision Matrix'),
+                ('unusual_activity_detector', '🚨', 'Unusual Activity'),
+                ('efficiency_index', '⚡', 'Efficiency Index'),
+            ]),
+            ('ADMINISTRATION', [
+                ('notifications', '🔔', 'Notification Center'),
+                ('manage_users', '🔐', 'Users & Roles'),
+                ('audit_log', '🧾', 'Audit Log'),
+            ]),
+        ] %}
+
+        {% for heading, links in menu %}
+            {% set ns = namespace(shown=false) %}
+            {% for endpoint, icon, label in links %}{% if can(endpoint) %}{% set ns.shown = true %}{% endif %}{% endfor %}
+            {% if ns.shown %}
+                <p class="menu-heading">{{ heading }}</p>
+                {% for endpoint, icon, label in links %}
+                    {% if can(endpoint) %}
+                    <a href="{{ url_for(endpoint) }}"
+                       class="nav-link {% if request.endpoint == endpoint %}active{% endif %}">
+                        {{ icon }} &nbsp; {{ label }}
+                    </a>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        {% endfor %}
+
+        <div class="sidebar-footer">
+            <span>MessMind</span>
+            <small>Smart Food Management</small>
+        </div>
+
+    </aside>
+    <script>
+    /* Keep the sidebar at the same scroll position when moving between pages.
+       Runs right after the sidebar is drawn, so there is no visible jump. */
+    (function () {
+        var bar = document.querySelector(".sidebar");
+        if (!bar) { return; }
+        var KEY = "messmind.sidebarScroll";
+        var saved = null;
+        try { saved = sessionStorage.getItem(KEY); } catch (e) {}
+        if (saved !== null) {
+            bar.scrollTop = parseInt(saved, 10) || 0;
+        }
+        // Make sure the current page's link is visible (e.g. opened from a bookmark).
+        var active = bar.querySelector(".nav-link.active");
+        if (active) {
+            var top = active.getBoundingClientRect().top - bar.getBoundingClientRect().top + bar.scrollTop;
+            var bottom = top + active.offsetHeight;
+            if (top < bar.scrollTop || bottom > bar.scrollTop + bar.clientHeight) {
+                bar.scrollTop = Math.max(0, top - bar.clientHeight / 3);
+            }
+        }
+        function remember() {
+            try { sessionStorage.setItem(KEY, String(bar.scrollTop)); } catch (e) {}
+        }
+        bar.addEventListener("click", remember);
+        bar.addEventListener("scroll", remember, { passive: true });
+        window.addEventListener("pagehide", remember);
+    })();
+    </script>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <header class="topbar">
+            <button type="button" class="menu-toggle" id="menuToggle"
+                    aria-label="Open menu" aria-controls="appSidebar" aria-expanded="false">&#9776;</button>
+            <div class="topbar-title">
+                <h5>{% block heading %}{{ self.title() }}{% endblock %}</h5>
+                <p>{% block subheading %}Welcome to MessMind Management System{% endblock %}</p>
+            </div>
+
+            <div class="d-flex align-items-center topbar-actions">
+                {% if can('notifications') %}
+                <a href="{{ url_for('notifications') }}" class="bell-link" title="Notifications">
+                    🔔
+                    <span id="bellBadge" class="badge rounded-pill bg-danger bell-badge d-none">0</span>
+                </a>
+                {% endif %}
+
+                {% if current_user %}
+                <div class="dropdown user-menu">
+                    <a href="#" class="profile dropdown-toggle text-decoration-none text-reset"
+                       data-bs-toggle="dropdown" aria-expanded="false">
+                        <div class="profile-icon">{{ current_user.full_name[:1] | upper }}</div>
+                        <div>
+                            <strong>{{ current_user.full_name }}</strong>
+                            <small>{{ current_user.role | title }}</small>
+                        </div>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                        <li><span class="dropdown-item-text small text-muted">Signed in as {{ current_user.username }}</span></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{{ url_for('change_password') }}">Change password</a></li>
+                        <li>
+                            <form method="POST" action="{{ url_for('logout') }}">
+                                <button class="dropdown-item text-danger">Log out</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </header>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ 'success' if category == 'message' else category }} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        {% endwith %}
+
+        <div class="page-body">
+            {% block content %}{% endblock %}
+        </div>
+
+    </main>
+</div>
+
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/messmind.js') }}"></script>
+{% block scripts %}{% endblock %}
+
+</body>
+</html>
